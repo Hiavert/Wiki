@@ -1,0 +1,15 @@
+<a class="collection-card card card--interactive" href="@($"/colecciones/{Coll.Slug}")">
+    <div class="collection-card__bg">
+        <CoverPlaceholder ColorFrom="#C41230" ColorTo="#8B0E25"
+                          Label="@Coll.Name" Seed="@Coll.Slug" />
+    </div>
+    <div class="collection-card__overlay">
+        <span class="collection-card__icon"><Icon Name="@Coll.Icon" /></span>
+        <h4 class="collection-card__name">@Coll.Name</h4>
+        <p class="collection-card__count">@Coll.ArticleIds.Count artículos</p>
+    </div>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public Collection Coll { get; set; } = default!;
+}

@@ -1,0 +1,45 @@
+@*
+    Fila de resultado de búsqueda con tipo, ícono, título, subtítulo y
+    URL de destino. Se usa en la página /buscar y en el Command Palette.
+*@
+<a class="search-result-row" href="@Result.Url">
+    <span class="search-result-row__icon search-result-row__icon--@Result.Type">
+        <Icon Name="@Result.Icon" />
+    </span>
+    <span class="search-result-row__info">
+        <span class="search-result-row__title">@HighlightQuery(Result.Title)</span>
+        @if (!string.IsNullOrEmpty(Result.Subtitle))
+        {
+            <span class="search-result-row__subtitle">@Result.Subtitle</span>
+        }
+    </span>
+    <span class="search-result-row__type">@TypeLabel(Result.Type)</span>
+    <Icon Name="arrow-right" Class="search-result-row__chevron" />
+</a>
+
+@code {
+    [Parameter, EditorRequired] public SearchResultDto Result { get; set; } = default!;
+    [Parameter] public string Query { get; set; } = string.Empty;
+
+    // Resalta la parte de la cadena que coincide con la búsqueda.
+    private MarkupString HighlightQuery(string text)
+    {
+        if (string.IsNullOrWhiteSpace(Query) || Query.Length < 2) return new MarkupString(text);
+        var idx = text.IndexOf(Query, StringComparison.OrdinalIgnoreCase);
+        if (idx < 0) return new MarkupString(text);
+        var before = text[..idx];
+        var match = text[idx..(idx + Query.Length)];
+        var after = text[(idx + Query.Length)..];
+        return new MarkupString($"{before}<mark>{match}</mark>{after}");
+    }
+
+    private static string TypeLabel(string type) => type switch
+    {
+        "article" => "Artículo",
+        "category" => "Categoría",
+        "tag" => "Etiqueta",
+        "author" => "Autor",
+        "media" => "Archivo",
+        _ => type
+    };
+}

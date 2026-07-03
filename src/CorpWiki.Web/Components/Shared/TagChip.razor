@@ -1,0 +1,14 @@
+<a class="tag-chip chip @SizeClass" href="@($"/etiquetas/{Tag.Slug}")">
+    <Icon Name="tag" Class="tag-chip__icon" />
+    @Tag.Name
+    @if (ShowCount)
+    {
+        <span class="tag-chip__count">@Tag.UsageCount</span>
+    }
+</a>
+
+@code {
+    [Parameter, EditorRequired] public Tag Tag { get; set; } = default!;
+    [Parameter] public bool ShowCount { get; set; } = false;
+    [Parameter] public string SizeClass { get; set; } = string.Empty; // "tag-chip--lg", "tag-chip--sm"
+}

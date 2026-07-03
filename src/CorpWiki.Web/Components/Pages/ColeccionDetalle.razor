@@ -1,0 +1,62 @@
+@page "/colecciones/{Slug}"
+@inject IWikiDataService Data
+
+<PageTitle>CorpWiki — @(_collection?.Name ?? "Colección")</PageTitle>
+
+@if (_collection is null)
+{
+    <div class="empty-state">
+        <Icon Name="library" Class="empty-state__icon" />
+        <h2>Colección no encontrada</h2>
+        <a class="btn btn--primary" href="/colecciones">Ver todas las colecciones</a>
+    </div>
+}
+else
+{
+    <Breadcrumb Items="_breadcrumb" />
+
+    <div class="collection-banner" style="background-image:url('@_collection.CoverImageUrl')">
+        <div class="collection-banner__overlay">
+            <span class="collection-banner__icon"><Icon Name="@_collection.Icon" /></span>
+            <h1>@_collection.Name</h1>
+            <p>@_collection.Description</p>
+            <span class="badge">@_articles.Count artículos</span>
+        </div>
+    </div>
+
+    <section class="section">
+        <div class="article-grid">
+            @foreach (var dto in _articles)
+            {
+                <ArticleCard Dto="dto" />
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = string.Empty;
+
+    private Collection? _collection;
+    private List<ArticleCardDto> _articles = new();
+    private List<BreadcrumbItem> _breadcrumb = new();
+
+    protected override void OnParametersSet()
+    {
+        _collection = Data.GetCollectionBySlug(Slug);
+        if (_collection is null) return;
+
+        _articles = _collection.ArticleIds
+            .Select(Data.GetArticleById)
+            .Where(a => a is not null)
+            .Select(a => Data.ToCardDto(a!))
+            .ToList();
+
+        _breadcrumb = new List<BreadcrumbItem>
+        {
+            new("Inicio", "/"),
+            new("Colecciones", "/colecciones"),
+            new(_collection.Name, null)
+        };
+    }
+}

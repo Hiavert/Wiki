@@ -1,0 +1,27 @@
+@*
+    Genera la tabla de contenido a partir de los bloques tipo Heading del
+    artículo. Usa anclas nativas (href="#block-N") + scroll-behavior:smooth
+    en CSS, sin necesidad de JavaScript.
+*@
+
+@if (_headings.Count > 0)
+{
+    <nav class="toc">
+        <p class="toc__title"><Icon Name="layers-3" />En esta página</p>
+        @foreach (var h in _headings)
+        {
+            <a class="toc__link toc__link--lvl@(h.Meta)" href="@($"#block-{h.Order}")">@h.Text</a>
+        }
+    </nav>
+}
+
+@code {
+    [Parameter, EditorRequired] public List<ArticleContentBlock> Blocks { get; set; } = new();
+
+    private List<ArticleContentBlock> _headings = new();
+
+    protected override void OnParametersSet()
+    {
+        _headings = Blocks.Where(b => b.Type == ContentBlockType.Heading).OrderBy(b => b.Order).ToList();
+    }
+}

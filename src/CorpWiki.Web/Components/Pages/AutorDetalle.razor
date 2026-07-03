@@ -1,0 +1,90 @@
+@page "/autores/{IdStr}"
+@inject IWikiDataService Data
+
+<PageTitle>Wiki — @(_author?.FullName ?? "Autor")</PageTitle>
+
+@if (_author is null)
+{
+    <div class="empty-state">
+        <Icon Name="user" Class="empty-state__icon" />
+        <h2>Autor no encontrado</h2>
+        <a class="btn btn--primary" href="/autores">Ver todos los autores</a>
+    </div>
+}
+else
+{
+    <Breadcrumb Items="_bc" />
+
+    <div class="author-profile">
+        <div class="author-profile__header card">
+            <span class="avatar avatar--xl" style="background:linear-gradient(135deg,@_author.AvatarColorFrom,@_author.AvatarColorTo)">
+                @_author.Initials
+            </span>
+            <div class="author-profile__info">
+                <h1>@_author.FullName</h1>
+                <p class="author-profile__role">@_author.Role</p>
+                <p class="author-profile__dept"><Icon Name="folder-tree" /> @_author.Department</p>
+                <p class="author-profile__bio">@_author.Bio</p>
+                <div class="author-profile__badges">
+                    @foreach (var b in _author.Badges)
+                    {
+                        <span class="badge badge--brand">@b</span>
+                    }
+                </div>
+            </div>
+            <div class="author-profile__stats">
+                <div class="author-stat">
+                    <span class="author-stat__value">@_articles.Count</span>
+                    <span class="author-stat__label">Artículos</span>
+                </div>
+                <div class="author-stat">
+                    <span class="author-stat__value">@_totalViews</span>
+                    <span class="author-stat__label">Vistas totales</span>
+                </div>
+                <div class="author-stat">
+                    <span class="author-stat__value">@_author.JoinedAt.ToString("MMM yyyy")</span>
+                    <span class="author-stat__label">Desde</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <section class="section" style="margin-top:var(--space-8)">
+        <SectionHeader Title="Artículos publicados"
+                       Subtitle="@($"Documentación técnica de {_author.FullName}")" />        <div class="article-grid">
+            @foreach (var dto in _cards)
+            {
+                <ArticleCard Dto="dto" />
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter] public string IdStr { get; set; } = string.Empty;
+
+    private Author? _author;
+    private List<ArticleCardDto> _cards = new();
+    private List<Article> _articles = new();
+    private string _totalViews = "0";
+    private List<BreadcrumbItem> _bc = new();
+
+    protected override void OnParametersSet()
+    {
+        if (!Guid.TryParse(IdStr, out var id)) return;
+        _author = Data.GetAuthorById(id);
+        if (_author is null) return;
+
+        _articles = Data.GetArticlesByAuthor(id).ToList();
+        _cards    = Data.ToCardDtos(_articles).ToList();
+        var views = _articles.Sum(a => a.ViewCount);
+        _totalViews = views >= 1000 ? $"{views / 1000.0:0.#}k" : views.ToString();
+
+        _bc = new()
+        {
+            new("Inicio", "/"),
+            new("Autores", "/autores"),
+            new(_author.FullName, null)
+        };
+    }
+}

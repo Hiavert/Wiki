@@ -1,0 +1,54 @@
+@*
+    ArticleCard: tarjeta reutilizable de artículo. Usada en Inicio,
+    CategoriaDetalle, ColeccionDetalle, EtiquetaDetalle y RelatedArticles.
+    Componente único para que todas las vistas muestren el mismo lenguaje
+    visual (portada, categoría, título, resumen, etiquetas, autor y meta).
+*@
+
+<a class="article-card card card--interactive @(Compact ? "article-card--compact" : "")" href="@($"/articulo/{Dto.Article.Slug}")">
+    <div class="article-card__cover" style="background:linear-gradient(135deg, @(Dto.Category.Color)cc, @(Dto.Category.Color)55);">
+        <span class="article-card__category badge" style="background:rgba(255,255,255,0.9); color:@Dto.Category.Color;">
+            <Icon Name="@Dto.Category.Icon" Class="article-card__category-icon" />
+            @Dto.Category.Name
+        </span>
+        @if (Dto.Article.IsFeatured)
+        {
+            <span class="article-card__featured badge">
+                <Icon Name="star" /> Destacado
+            </span>
+        }
+    </div>
+
+    <div class="article-card__body">
+        <h4 class="article-card__title">@Dto.Article.Title</h4>
+        <p class="article-card__summary">@Dto.Article.Summary</p>
+
+        @if (!Compact && Dto.Tags.Count > 0)
+        {
+            <div class="article-card__tags">
+                @foreach (var tag in Dto.Tags.Take(3))
+                {
+                    <span class="chip">@tag.Name</span>
+                }
+            </div>
+        }
+
+        <div class="article-card__footer">
+            <div class="article-card__author">
+                <span class="avatar avatar--sm" style="background:linear-gradient(135deg, @Dto.Author.AvatarColorFrom, @Dto.Author.AvatarColorTo)">@Dto.Author.Initials</span>
+                <span class="article-card__author-name">@Dto.Author.FullName</span>
+            </div>
+            <div class="article-card__meta">
+                <span><Icon Name="eye" /> @Dto.Article.ViewCount</span>
+                <span><Icon Name="clock" /> @Dto.Article.ReadingTimeMinutes min</span>
+            </div>
+        </div>
+    </div>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public ArticleCardDto Dto { get; set; } = default!;
+
+    /// <summary>Versión compacta (sin tags, portada más baja) para grillas de "relacionados".</summary>
+    [Parameter] public bool Compact { get; set; } = false;
+}

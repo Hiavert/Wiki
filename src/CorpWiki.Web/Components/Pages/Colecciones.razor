@@ -1,0 +1,42 @@
+@page "/colecciones"
+@inject IWikiDataService Data
+
+<PageTitle>CorpWiki — Colecciones</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Colecciones</h1>
+        <p>Agrupaciones curadas de artículos para resolver dudas frecuentes por tema.</p>
+    </div>
+</div>
+
+<section class="section">
+    <SectionHeader Title="Destacadas" />
+    <div class="collection-grid">
+        @foreach (var c in _featured)
+        {
+            <CollectionCard Coll="c" />
+        }
+    </div>
+</section>
+
+<section class="section">
+    <SectionHeader Title="Todas las colecciones" />
+    <div class="collection-grid">
+        @foreach (var c in _all)
+        {
+            <CollectionCard Coll="c" />
+        }
+    </div>
+</section>
+
+@code {
+    private List<Collection> _all = new();
+    private List<Collection> _featured = new();
+
+    protected override void OnInitialized()
+    {
+        _all = Data.GetCollections().ToList();
+        _featured = Data.GetFeaturedCollections(6).ToList();
+    }
+}

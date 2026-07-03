@@ -1,0 +1,23 @@
+<div class="comment-card">
+    <span class="avatar avatar--sm" style="background:linear-gradient(135deg, @AuthorColorFrom, @AuthorColorTo)">@AuthorInitials</span>
+    <div class="comment-card__body">
+        <div class="comment-card__head">
+            <span class="comment-card__author">@AuthorName</span>
+            <span class="comment-card__date">@CreatedAt.ToString("d MMM yyyy")</span>
+        </div>
+        <p class="comment-card__text">@Content</p>
+        <button class="comment-card__like">
+            <Icon Name="thumbs-up" /> @Likes
+        </button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string AuthorName { get; set; } = string.Empty;
+    [Parameter] public string AuthorInitials { get; set; } = "??";
+    [Parameter] public string AuthorColorFrom { get; set; } = "#6366f1";
+    [Parameter] public string AuthorColorTo { get; set; } = "#8b5cf6";
+    [Parameter] public string Content { get; set; } = string.Empty;
+    [Parameter] public DateTime CreatedAt { get; set; }
+    [Parameter] public int Likes { get; set; }
+}

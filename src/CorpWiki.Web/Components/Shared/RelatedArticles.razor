@@ -1,0 +1,10 @@
+<div class="related-grid">
+    @foreach (var dto in Dtos)
+    {
+        <ArticleCard Dto="dto" Compact="true" />
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public List<ArticleCardDto> Dtos { get; set; } = new();
+}

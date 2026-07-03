@@ -1,0 +1,12 @@
+<a class="category-pill" href="@($"/categorias/{Category.Slug}")"
+   style="--pill-color:@Category.Color">
+    <span class="category-pill__icon">
+        <Icon Name="@Category.Icon" />
+    </span>
+    <span class="category-pill__name">@Category.Name</span>
+    <span class="category-pill__count">@Category.ArticlesCount</span>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public Category Category { get; set; } = default!;
+}

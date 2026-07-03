@@ -1,0 +1,36 @@
+@*
+    Modal genérico y reutilizable. Cualquier módulo que necesite un flujo
+    de creación/edición rápido (Nueva Categoría, etc.) lo envuelve en este
+    componente en vez de reinventar overlay + estructura + accesibilidad.
+*@
+
+@if (IsOpen)
+{
+    <div class="modal-overlay" @onclick="RequestClose">
+        <div class="modal card @SizeClass" @onclick:stopPropagation="true" role="dialog" aria-modal="true">
+            <div class="modal__header">
+                <h3>@Title</h3>
+                <button class="icon-btn icon-btn--ghost" @onclick="RequestClose" title="Cerrar">
+                    <Icon Name="x-circle" />
+                </button>
+            </div>
+            <div class="modal__body">
+                @ChildContent
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
+    [Parameter] public string Title { get; set; } = string.Empty;
+    [Parameter] public string SizeClass { get; set; } = string.Empty; // "modal--lg" para formularios grandes
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private async Task RequestClose()
+    {
+        IsOpen = false;
+        await IsOpenChanged.InvokeAsync(false);
+    }
+}

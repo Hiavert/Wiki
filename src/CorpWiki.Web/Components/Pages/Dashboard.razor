@@ -1,0 +1,153 @@
+@page "/dashboard"
+@inject IWikiDataService Data
+
+<PageTitle>CorpWiki — Dashboard</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Dashboard</h1>
+        <p>Un resumen de lo que pasa en la base de conocimiento.</p>
+    </div>
+</div>
+
+<div class="stat-grid">
+    @foreach (var stat in _statCards)
+    {
+        <StatCard Dto="stat" />
+    }
+</div>
+
+<div class="two-col-grid">
+    <div>
+        <section class="section">
+            <SectionHeader Title="Artículos recientes" Subtitle="Lo último publicado o actualizado" LinkHref="/explorar" />
+            <div class="widget card">
+                @foreach (var a in _recent)
+                {
+                    <ArticleListItem Article="a" Icon="clock" MetaText="@($"Actualizado {FormatRelative(a.UpdatedAt)}")" />
+                }
+            </div>
+        </section>
+
+        <section class="section">
+            <SectionHeader Title="Artículos populares" Subtitle="Los más vistos por el equipo" LinkHref="/explorar" />
+            <div class="widget card">
+                @foreach (var a in _popular)
+                {
+                    <ArticleListItem Article="a" Icon="eye" MetaText="@($"{a.ViewCount} vistas")" />
+                }
+            </div>
+        </section>
+
+        <section class="section">
+            <SectionHeader Title="Pendientes de leer" Subtitle="Sugerencias basadas en tu actividad" />
+            <div class="widget card">
+                @foreach (var a in _pending)
+                {
+                    <ArticleListItem Article="a" Icon="inbox" MetaText="@($"{a.ReadingTimeMinutes} min de lectura")" />
+                }
+            </div>
+        </section>
+    </div>
+
+    <aside>
+        <section class="section">
+            <h4 class="widget__title"><Icon Name="activity" /> Actividad reciente</h4>
+            <div class="widget card">
+                @foreach (var activity in _activity)
+                {
+                    <div class="activity-row">
+                        <span class="activity-row__avatar">@GetAuthorInitials(activity.AuthorId)</span>
+                        <div>
+                            <p class="activity-row__text">@activity.Description</p>
+                            <p class="activity-row__time">@FormatRelative(activity.OccurredAt)</p>
+                        </div>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="section">
+            <h4 class="widget__title"><Icon Name="folder-tree" /> Categorías con más actividad</h4>
+            <div class="widget card">
+                @foreach (var cat in _topCategories)
+                {
+                    <a class="category-row" href="@($"/categorias/{cat.Slug}")">
+                        <span class="category-row__icon" style="background:@($"{cat.Color}1a"); color:@cat.Color;"><Icon Name="@cat.Icon" /></span>
+                        <span class="category-row__name">@cat.Name</span>
+                        <span class="badge">@cat.ArticlesCount</span>
+                    </a>
+                }
+            </div>
+        </section>
+
+        <section class="section">
+            <h4 class="widget__title"><Icon Name="star" /> Tus favoritos</h4>
+            <div class="widget card">
+                @if (_favorites.Count == 0)
+                {
+                    <p style="color:var(--text-tertiary); font-size:var(--fs-sm);">Aún no tienes artículos favoritos.</p>
+                }
+                @foreach (var a in _favorites.Take(4))
+                {
+                    <ArticleListItem Article="a" Icon="star" MetaText="Guardado en favoritos" ShowChevron="false" />
+                }
+            </div>
+        </section>
+    </aside>
+</div>
+
+@code {
+    private IReadOnlyList<StatCardDto> _statCards = new List<StatCardDto>();
+    private IReadOnlyList<Article> _recent = new List<Article>();
+    private IReadOnlyList<Article> _popular = new List<Article>();
+    private IReadOnlyList<Article> _pending = new List<Article>();
+    private IReadOnlyList<Article> _favorites = new List<Article>();
+    private IReadOnlyList<ActivityItem> _activity = new List<ActivityItem>();
+    private IReadOnlyList<Category> _topCategories = new List<Category>();
+
+    protected override void OnInitialized()
+    {
+        var stats = Data.GetStats();
+
+        _statCards = new List<StatCardDto>
+        {
+            new() { Label = "Artículos", Value = stats.TotalArticles.ToString(), Icon = "file-text", AccentColor = "#6366f1", TrendPercent = 4.2 },
+            new() { Label = "Categorías", Value = stats.TotalCategories.ToString(), Icon = "folder-tree", AccentColor = "#0ea5e9" },
+            new() { Label = "Archivos", Value = stats.TotalMediaFiles.ToString(), Icon = "image", AccentColor = "#f59e0b", TrendPercent = 8.1 },
+            new() { Label = "Vistas totales", Value = FormatCount(stats.TotalViews), Icon = "eye", AccentColor = "#10b981", TrendPercent = 12.6 },
+            new() { Label = "Autores activos", Value = stats.TotalAuthors.ToString(), Icon = "users", AccentColor = "#ec4899" },
+            new() { Label = "Destacados", Value = stats.FeaturedArticles.ToString(), Icon = "star", AccentColor = "#8b5cf6", TrendPercent = -2.3 },
+        };
+
+        _recent = Data.GetRecentArticles(5);
+        _popular = Data.GetPopularArticles(5);
+        _favorites = Data.GetFavoriteArticles();
+        _activity = Data.GetRecentActivity(8);
+        _topCategories = Data.GetCategories().OrderByDescending(c => c.ArticlesCount).Take(5).ToList();
+
+        // "Pendientes": artículos recientes que aún no están en historial ni favoritos.
+        var seenIds = Data.GetHistoryArticles(50).Select(a => a.Id)
+            .Concat(_favorites.Select(a => a.Id))
+            .ToHashSet();
+        _pending = Data.GetArticles()
+            .Where(a => !seenIds.Contains(a.Id))
+            .OrderByDescending(a => a.UpdatedAt)
+            .Take(5)
+            .ToList();
+    }
+
+    private string GetAuthorInitials(Guid authorId) => Data.GetAuthorById(authorId)?.Initials ?? "??";
+
+    private static string FormatCount(int count) =>
+        count >= 1000 ? $"{count / 1000.0:0.#}k" : count.ToString();
+
+    private static string FormatRelative(DateTime date)
+    {
+        var diff = DateTime.UtcNow - date;
+        if (diff.TotalHours < 1) return "hace minutos";
+        if (diff.TotalHours < 24) return $"hace {(int)diff.TotalHours}h";
+        if (diff.TotalDays < 30) return $"hace {(int)diff.TotalDays}d";
+        return date.ToString("d MMM yyyy");
+    }
+}

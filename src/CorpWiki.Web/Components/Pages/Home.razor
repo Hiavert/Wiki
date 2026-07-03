@@ -1,0 +1,126 @@
+@page "/"
+@inject IWikiDataService Data
+@inject UiStateService Ui
+
+<PageTitle>CorpWiki — Inicio</PageTitle>
+
+<section class="hero">
+    <div class="hero__content">
+        <span class="hero__eyebrow"><Icon Name="rocket" /> Base de conocimiento corporativa</span>
+        <h1>Encuentra lo que necesitas, al instante</h1>
+        <p>Más de @_stats.TotalArticles artículos, guías y procesos documentados por todo el equipo, organizados en un solo lugar.</p>
+
+        <div class="hero__search" @onclick="Ui.OpenCommandPalette">
+            <Icon Name="search" />
+            <span>Buscar artículos, categorías, autores, archivos...</span>
+            <kbd class="sidebar__kbd">Ctrl K</kbd>
+        </div>
+
+        <div class="hero__quick-tags">
+            @foreach (var tag in _popularTags)
+            {
+                <a class="chip" href="@($"/etiquetas/{tag.Slug}")">@tag.Name</a>
+            }
+        </div>
+    </div>
+</section>
+
+<div class="quick-actions">
+    <a class="quick-action card card--interactive" href="/explorar">
+        <span class="quick-action__icon" style="background:#6366f11a; color:#6366f1;"><Icon Name="compass" /></span>
+        <span>
+            <span class="quick-action__label">Explorar</span><br />
+            <span class="quick-action__hint">Todo el contenido</span>
+        </span>
+    </a>
+    <a class="quick-action card card--interactive" href="/dashboard">
+        <span class="quick-action__icon" style="background:#0ea5e91a; color:#0ea5e9;"><Icon Name="layout-dashboard" /></span>
+        <span>
+            <span class="quick-action__label">Dashboard</span><br />
+            <span class="quick-action__hint">Tu resumen diario</span>
+        </span>
+    </a>
+    <a class="quick-action card card--interactive" href="/multimedia">
+        <span class="quick-action__icon" style="background:#f59e0b1a; color:#f59e0b;"><Icon Name="image" /></span>
+        <span>
+            <span class="quick-action__label">Multimedia</span><br />
+            <span class="quick-action__hint">@_stats.TotalMediaFiles archivos</span>
+        </span>
+    </a>
+    <a class="quick-action card card--interactive" href="/favoritos">
+        <span class="quick-action__icon" style="background:#ec48991a; color:#ec4899;"><Icon Name="star" /></span>
+        <span>
+            <span class="quick-action__label">Favoritos</span><br />
+            <span class="quick-action__hint">Tus artículos guardados</span>
+        </span>
+    </a>
+</div>
+
+<div class="two-col-grid">
+    <div>
+        <section class="section">
+            <SectionHeader Title="Artículos destacados" Subtitle="Lo mejor de la base de conocimiento" LinkHref="/explorar" />
+            <div class="article-grid">
+                @foreach (var dto in _featured)
+                {
+                    <ArticleCard Dto="dto" />
+                }
+            </div>
+        </section>
+
+        <section class="section">
+            <SectionHeader Title="Categorías" Subtitle="Explora por tema" LinkHref="/categorias" />
+            <div class="category-grid">
+                @foreach (var category in _featuredCategories)
+                {
+                    <CategoryCard Category="category" />
+                }
+            </div>
+        </section>
+
+        <section class="section">
+            <SectionHeader Title="Artículos recientes" Subtitle="Lo último publicado o actualizado" LinkHref="/explorar" />
+            <div class="article-grid">
+                @foreach (var dto in _recent)
+                {
+                    <ArticleCard Dto="dto" />
+                }
+            </div>
+        </section>
+    </div>
+
+    <aside>
+        <div class="widget card">
+            <h4 class="widget__title"><Icon Name="megaphone" /> Noticias internas</h4>
+            @foreach (var news in _news)
+            {
+                <div class="news-item">
+                    <span class="news-item__icon"><Icon Name="@news.Icon" /></span>
+                    <div>
+                        <p class="news-item__title">@news.Title</p>
+                        <p class="news-item__date">@news.PublishedAt.ToString("d MMM")</p>
+                    </div>
+                </div>
+            }
+        </div>
+    </aside>
+</div>
+
+@code {
+    private StatsSnapshot _stats = new();
+    private IReadOnlyList<ArticleCardDto> _featured = new List<ArticleCardDto>();
+    private IReadOnlyList<ArticleCardDto> _recent = new List<ArticleCardDto>();
+    private IReadOnlyList<Category> _featuredCategories = new List<Category>();
+    private IReadOnlyList<Tag> _popularTags = new List<Tag>();
+    private IReadOnlyList<NewsItem> _news = new List<NewsItem>();
+
+    protected override void OnInitialized()
+    {
+        _stats = Data.GetStats();
+        _featured = Data.ToCardDtos(Data.GetFeaturedArticles(6));
+        _recent = Data.ToCardDtos(Data.GetRecentArticles(6));
+        _featuredCategories = Data.GetFeaturedCategories(8);
+        _popularTags = Data.GetPopularTags(6);
+        _news = Data.GetNews(5);
+    }
+}

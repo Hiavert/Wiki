@@ -1,0 +1,157 @@
+@*
+    Renderiza el contenido enriquecido de un artículo: encabezados, párrafos,
+    código, tablas, callouts, imágenes, galerías, video, archivos adjuntos,
+    enlaces externos y citas. Cada bloque viene de Article.Content
+    (ArticleContentBlock), generado por el Mock Data.
+*@
+
+<div class="article-body">
+    @foreach (var block in Blocks.OrderBy(b => b.Order))
+    {
+        @switch (block.Type)
+        {
+            case ContentBlockType.Heading:
+                @if (block.Meta == "2")
+                {
+                    <h2 id="@($"block-{block.Order}")" class="article-body__heading">@block.Text</h2>
+                }
+                else if (block.Meta == "3")
+                {
+                    <h3 id="@($"block-{block.Order}")" class="article-body__heading">@block.Text</h3>
+                }
+                else
+                {
+                    <h4 id="@($"block-{block.Order}")" class="article-body__heading">@block.Text</h4>
+                }
+                break;
+
+            case ContentBlockType.Paragraph:
+                <p class="article-body__paragraph">@block.Text</p>
+                break;
+
+            case ContentBlockType.Quote:
+                <blockquote class="article-body__quote">
+                    <Icon Name="quote" />
+                    <span>@block.Text</span>
+                </blockquote>
+                break;
+
+            case ContentBlockType.Code:
+                <div class="code-block">
+                    <div class="code-block__header">
+                        <span>@(string.IsNullOrEmpty(block.Meta) ? "code" : block.Meta)</span>
+                    </div>
+                    <pre class="code-block__pre"><code>@block.Text</code></pre>
+                </div>
+                break;
+
+            case ContentBlockType.Table:
+                <div class="article-body__table-wrap">
+                    <table class="article-body__table">
+                        @if (block.TableRows.Count > 0)
+                        {
+                            <thead>
+                                <tr>
+                                    @foreach (var cell in block.TableRows[0])
+                                    {
+                                        <th>@cell</th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in block.TableRows.Skip(1))
+                                {
+                                    <tr>
+                                        @foreach (var cell in row)
+                                        {
+                                            <td>@cell</td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        }
+                    </table>
+                </div>
+                break;
+
+            case ContentBlockType.CalloutNote:
+                <div class="callout callout--note">
+                    <Icon Name="info" />
+                    <p>@block.Text</p>
+                </div>
+                break;
+
+            case ContentBlockType.CalloutTip:
+                <div class="callout callout--tip">
+                    <Icon Name="lightbulb" />
+                    <p>@block.Text</p>
+                </div>
+                break;
+
+            case ContentBlockType.CalloutWarning:
+                <div class="callout callout--warning">
+                    <Icon Name="alert-triangle" />
+                    <p>@block.Text</p>
+                </div>
+                break;
+
+            case ContentBlockType.CalloutDanger:
+                <div class="callout callout--danger">
+                    <Icon Name="shield-alert" />
+                    <p>@block.Text</p>
+                </div>
+                break;
+
+            case ContentBlockType.Image:
+                @if (block.Urls.Count > 0)
+                {
+                    <figure class="article-body__figure">
+                        <img src="@block.Urls[0]" alt="@block.Text" loading="lazy" />
+                    </figure>
+                }
+                break;
+
+            case ContentBlockType.Gallery:
+                <div class="gallery-grid">
+                    @foreach (var url in block.Urls)
+                    {
+                        <img src="@url" alt="Imagen de galería" loading="lazy" />
+                    }
+                </div>
+                break;
+
+            case ContentBlockType.Video:
+                <div class="video-placeholder" style="background-image:url('@(block.Urls.FirstOrDefault())')">
+                    <span class="video-placeholder__play"><Icon Name="play" /></span>
+                    <span class="video-placeholder__label">@block.Text</span>
+                </div>
+                break;
+
+            case ContentBlockType.FileAttachment:
+                <a class="file-row" href="@(block.Urls.ElementAtOrDefault(0) ?? "#")">
+                    <span class="file-row__icon"><Icon Name="file-text" /></span>
+                    <span class="file-row__info">
+                        <span class="file-row__name">@block.Text</span>
+                        <span class="file-row__meta">@block.Meta · @(block.Urls.ElementAtOrDefault(1) ?? "")</span>
+                    </span>
+                    <Icon Name="download" Class="file-row__download" />
+                </a>
+                break;
+
+            case ContentBlockType.ExternalLink:
+                <a class="external-link-row" href="@(block.Urls.FirstOrDefault() ?? "#")" target="_blank" rel="noopener">
+                    <Icon Name="external-link" />
+                    <span>@block.Text</span>
+                </a>
+                break;
+
+            case ContentBlockType.DividerLine:
+                <hr class="article-body__divider" />
+                break;
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public List<ArticleContentBlock> Blocks { get; set; } = new();
+}

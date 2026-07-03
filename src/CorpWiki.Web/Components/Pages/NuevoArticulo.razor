@@ -1,0 +1,207 @@
+@page "/articulos/nuevo"
+@inject IWikiDataService Data
+@inject NavigationManager Nav
+
+<PageTitle>CorpWiki — Nuevo Artículo</PageTitle>
+
+<Breadcrumb Items="_breadcrumb" />
+
+<div class="page-header">
+    <div>
+        <h1>Nuevo Artículo</h1>
+        <p>Completá los datos básicos. Vas a poder editar el contenido y agregar bloques enriquecidos después de crearlo.</p>
+    </div>
+</div>
+
+<div class="two-col-grid">
+    <div class="card article-form">
+        <EditForm Model="_model" OnValidSubmit="Save">
+            <DataAnnotationsValidator />
+
+            <div class="form-group">
+                <label class="form-label" for="art-title">Título <span class="form-required">*</span></label>
+                <InputText id="art-title" class="input" @bind-Value="_model.Title" placeholder="Ej: Cómo solicitar acceso a la VPN corporativa" />
+                <ValidationMessage For="() => _model.Title" class="form-hint form-hint--error" />
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="art-summary">Resumen <span class="form-required">*</span></label>
+                <textarea id="art-summary" class="input" rows="3" @bind="_model.Summary"
+                          placeholder="Resumen breve que aparece en las tarjetas y en resultados de búsqueda"></textarea>
+                <p class="form-hint">Se muestra en las tarjetas de artículo y en los resultados de búsqueda.</p>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="art-category">Categoría <span class="form-required">*</span></label>
+                    <select id="art-category" class="input" @bind="_model.CategoryId">
+                        <option value="">Seleccioná una categoría</option>
+                        @foreach (var category in _categories)
+                        {
+                            <option value="@category.Id">@category.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="art-author">Autor <span class="form-required">*</span></label>
+                    <select id="art-author" class="input" @bind="_model.AuthorId">
+                        <option value="">Seleccioná un autor</option>
+                        @foreach (var author in _authors)
+                        {
+                            <option value="@author.Id">@author.FullName</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Etiquetas</label>
+                <div class="tag-cloud">
+                    @foreach (var tag in _tags)
+                    {
+                        var active = _model.TagIds.Contains(tag.Id);
+                        <button type="button" class="chip @(active ? "chip--active" : "")" @onclick="() => ToggleTag(tag.Id)">
+                            @tag.Name
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="art-cover">URL de portada</label>
+                    <input id="art-cover" class="input" type="text" @bind="_model.CoverImageUrl" placeholder="https://..." />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="art-status">Estado inicial</label>
+                    <select id="art-status" class="input" @bind="_model.Status">
+                        <option value="Draft">Borrador</option>
+                        <option value="InReview">En revisión</option>
+                        <option value="Published">Publicado</option>
+                    </select>
+                </div>
+            </div>
+
+            <label class="checkbox-row">
+                <input type="checkbox" @bind="_model.IsFeatured" />
+                <span>Marcar como artículo destacado</span>
+            </label>
+
+            @* ───────────────────────────────────────────────────────────
+               Contenido enriquecido: placeholder intencional.
+               El modelo de datos (ArticleContentBlock) ya soporta
+               Heading/Paragraph/Code/Table/Callouts/Image/Gallery/Video/
+               FileAttachment/ExternalLink/Quote/Divider. El editor visual
+               de bloques queda fuera de este alcance y se agrega sobre
+               esta misma pantalla sin romper el formulario actual.
+               ─────────────────────────────────────────────────────── *@
+            <div class="form-group">
+                <label class="form-label">Contenido</label>
+                <div class="empty-state empty-state--inline">
+                    <Icon Name="layout-template" Class="empty-state__icon" />
+                    <p>El editor de bloques de contenido se habilita después de crear el artículo, desde su vista de detalle.</p>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrEmpty(_error))
+            {
+                <div class="callout callout--danger">
+                    <Icon Name="alert-triangle" />
+                    <p>@_error</p>
+                </div>
+            }
+
+            <div class="form-actions">
+                <a class="btn btn--secondary" href="/articulos">Cancelar</a>
+                <button type="submit" class="btn btn--primary"><Icon Name="plus" /> Crear artículo</button>
+            </div>
+        </EditForm>
+    </div>
+
+    <aside>
+        <div class="widget card">
+            <h4 class="widget__title"><Icon Name="lightbulb" /> Consejos</h4>
+            <p class="form-hint">Un buen título es específico y usa el mismo vocabulario que la gente busca ("Cómo..." o "Guía de...").</p>
+            <p class="form-hint">El resumen debería responder en una frase qué problema resuelve el artículo.</p>
+            <p class="form-hint">Podés dejarlo como Borrador y publicarlo más adelante desde su detalle.</p>
+        </div>
+    </aside>
+</div>
+
+@code {
+    private List<Category> _categories = new();
+    private List<Author> _authors = new();
+    private List<Tag> _tags = new();
+    private List<BreadcrumbItem> _breadcrumb = new()
+    {
+        new("Inicio", "/"),
+        new("Artículos", "/articulos"),
+        new("Nuevo", null)
+    };
+
+    private readonly NewArticleModel _model = new();
+    private string? _error;
+
+    protected override void OnInitialized()
+    {
+        _categories = Data.GetCategories().OrderBy(c => c.Name).ToList();
+        _authors = Data.GetAuthors().OrderBy(a => a.FullName).ToList();
+        _tags = Data.GetPopularTags(40).OrderBy(t => t.Name).ToList();
+    }
+
+    private void ToggleTag(Guid tagId)
+    {
+        if (!_model.TagIds.Remove(tagId))
+        {
+            _model.TagIds.Add(tagId);
+        }
+    }
+
+    private void Save()
+    {
+        if (string.IsNullOrWhiteSpace(_model.Title) || string.IsNullOrWhiteSpace(_model.Summary))
+        {
+            _error = "El título y el resumen son obligatorios.";
+            return;
+        }
+
+        if (!Guid.TryParse(_model.CategoryId, out var categoryId))
+        {
+            _error = "Seleccioná una categoría.";
+            return;
+        }
+
+        if (!Guid.TryParse(_model.AuthorId, out var authorId))
+        {
+            _error = "Seleccioná un autor.";
+            return;
+        }
+
+        var status = Enum.TryParse<ArticleStatus>(_model.Status, out var parsedStatus) ? parsedStatus : ArticleStatus.Draft;
+
+        var created = Data.CreateArticle(
+            _model.Title,
+            _model.Summary,
+            categoryId,
+            authorId,
+            _model.TagIds,
+            _model.CoverImageUrl,
+            _model.IsFeatured,
+            status);
+
+        Nav.NavigateTo($"/articulo/{created.Slug}");
+    }
+
+    private class NewArticleModel
+    {
+        [System.ComponentModel.DataAnnotations.Required]
+        public string Title { get; set; } = string.Empty;
+        public string Summary { get; set; } = string.Empty;
+        public string CategoryId { get; set; } = string.Empty;
+        public string AuthorId { get; set; } = string.Empty;
+        public List<Guid> TagIds { get; set; } = new();
+        public string CoverImageUrl { get; set; } = string.Empty;
+        public string Status { get; set; } = "Draft";
+        public bool IsFeatured { get; set; }
+    }
+}

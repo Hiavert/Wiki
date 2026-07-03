@@ -1,0 +1,33 @@
+@*
+    NavigationTree: lista de categorías usada como filtro en el Explorador.
+    El modelo de datos ya soporta ParentCategoryId para subcategorías; hoy
+    el Mock Data genera categorías "planas", pero el árbol ya está
+    preparado para anidar cuando se agreguen subcategorías reales.
+*@
+
+<nav class="nav-tree">
+    <button class="nav-tree__item @(SelectedCategoryId is null ? "nav-tree__item--active" : "")"
+            @onclick="() => OnSelect.InvokeAsync(null)">
+        <Icon Name="layers-3" Class="nav-tree__icon" />
+        <span>Todas las categorías</span>
+        <span class="badge badge--sm">@TotalCount</span>
+    </button>
+
+    @foreach (var category in Categories)
+    {
+        <button class="nav-tree__item @(SelectedCategoryId == category.Id ? "nav-tree__item--active" : "")"
+                @onclick="() => OnSelect.InvokeAsync(category.Id)">
+            <span class="nav-tree__dot" style="background:@category.Color;"></span>
+            <span>@category.Name</span>
+            <span class="badge badge--sm">@category.ArticlesCount</span>
+        </button>
+    }
+</nav>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<Category> Categories { get; set; } = new List<Category>();
+    [Parameter] public Guid? SelectedCategoryId { get; set; }
+    [Parameter] public EventCallback<Guid?> OnSelect { get; set; }
+
+    private int TotalCount => Categories.Sum(c => c.ArticlesCount);
+}

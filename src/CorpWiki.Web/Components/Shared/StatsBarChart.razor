@@ -1,0 +1,55 @@
+@*
+    StatsBarChart: gráfico de barras 100% SVG nativo.
+    Sin librerías de gráficos, sin Canvas, sin JS.
+    Las barras se animan con CSS stroke-dasharray / clip-path.
+*@
+
+<div class="bar-chart">
+    @if (!string.IsNullOrEmpty(Title))
+    {
+        <p class="bar-chart__title">@Title</p>
+    }
+    <svg class="bar-chart__svg" viewBox="0 0 @_w @_h" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <linearGradient id="barGrad-@_id" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="@BarColor" stop-opacity="1" />
+                <stop offset="100%" stop-color="@BarColor" stop-opacity="0.55" />
+            </linearGradient>
+        </defs>
+
+        <!-- Líneas guía horizontales -->
+        @for (int g = 0; g <= 4; g++)
+        {
+            var y = _pad + ((_h - _pad * 2) / 4) * g;
+            <line x1="@_pad" y1="@y" x2="@(_w - _pad / 2)" y2="@y"
+                  stroke="currentColor" stroke-width="0.5" opacity="0.12" />
+            var val = (int)(_maxVal - (_maxVal / 4) * g);
+            @* <text x="@(_pad - 4)" y="@(y + 4)" text-anchor="end" font-size="10"
+                  fill="currentColor" opacity="0.4">@val</text> *@
+        }
+
+        <!-- Barras -->
+        
+    </svg>
+</div>
+
+@code {
+    // [Parameter, EditorRequired] public List<ChartPoint> Points { get; set; } = new();
+    [Parameter] public string Title { get; set; } = string.Empty;
+    [Parameter] public string BarColor { get; set; } = "#DA1F3D";
+
+    private string _id = Guid.NewGuid().ToString("N")[..8];
+    private int _w = 480;
+    private int _h = 180;
+    private int _pad = 36;
+
+    private double _maxVal = 1;
+
+    // protected override void OnParametersSet()
+    // {
+    //     _maxVal = Points.Count > 0 ? Points.Max(p => (double)p.Value) : 1;
+    //     if (_maxVal == 0) _maxVal = 1;
+    // }
+}
+
+public record ChartPoint(string Label, int Value);

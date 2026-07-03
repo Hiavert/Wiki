@@ -1,0 +1,21 @@
+<nav class="breadcrumb">
+    @for (int i = 0; i < Items.Count; i++)
+    {
+        var item = Items[i];
+        var isLast = i == Items.Count - 1;
+
+        @if (!isLast && item.Href is not null)
+        {
+            <a class="breadcrumb__link" href="@item.Href">@item.Label</a>
+            <Icon Name="arrow-right" Class="breadcrumb__sep" />
+        }
+        else
+        {
+            <span class="breadcrumb__current">@item.Label</span>
+        }
+    }
+</nav>
+
+@code {
+    [Parameter, EditorRequired] public List<BreadcrumbItem> Items { get; set; } = new();
+}

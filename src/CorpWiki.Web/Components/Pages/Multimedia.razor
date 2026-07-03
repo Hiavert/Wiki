@@ -1,0 +1,137 @@
+@page "/multimedia"
+@inject IWikiDataService Data
+
+<PageTitle>Wiki — Multimedia</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Biblioteca Multimedia</h1>
+        <p>@_all.Count archivos técnicos disponibles: diagramas, manuales, presentaciones y más.</p>
+    </div>
+    <div class="page-header__actions">
+        <button class="icon-btn icon-btn--ghost @(_view == "grid" ? "icon-btn--active" : "")" @onclick='() => _view = "grid"' title="Vista cuadrícula">
+            <Icon Name="layout-dashboard" />
+        </button>
+        <button class="icon-btn icon-btn--ghost @(_view == "list" ? "icon-btn--active" : "")" @onclick='() => _view = "list"' title="Vista lista">
+            <Icon Name="activity" />
+        </button>
+    </div>
+</div>
+
+<div class="media-page">
+    <aside class="media-filters card">
+        <p class="search-filters__title">Tipo de archivo</p>
+        <div class="search-filters__types">
+            <button class="search-filter-btn @(_typeFilter is null ? "search-filter-btn--active" : "")" @onclick="() => _typeFilter = null">
+                <Icon Name="layers-3" /><span>Todos (@_all.Count)</span>
+            </button>
+            @foreach (var (type, icon, label) in _typeOptions)
+            {
+                var count = _all.Count(m => m.Type == type);
+                <button class="search-filter-btn @(_typeFilter == type ? "search-filter-btn--active" : "")" @onclick="() => _typeFilter = type">
+                    <Icon Name="@icon" /><span>@label (@count)</span>
+                </button>
+            }
+        </div>
+
+        <p class="search-filters__title" style="margin-top:var(--space-4)">Buscar</p>
+        <div class="explorer-search" style="margin-top:4px">
+            <Icon Name="search" />
+            <input class="explorer-search__input" type="text" placeholder="Nombre de archivo..." @bind="_query" @bind:event="oninput" />
+        </div>
+    </aside>
+
+    <div class="media-main">
+        <p class="explorer-results-count">@_filtered.Count() archivo(s)</p>
+
+        @if (_view == "grid")
+        {
+            <div class="media-grid">
+                @foreach (var file in _filtered)
+                {
+                    <div class="media-card card">
+                        <div class="media-card__thumb">
+                            <MediaThumb Type="file.Type" FileName="file.FileName" />
+                        </div>
+                        <div class="media-card__info">
+                            <p class="media-card__name" title="@file.FileName">@file.FileName</p>
+                            <p class="media-card__meta">@file.SizeLabel · @file.UploadedAt.ToString("d MMM yyyy")</p>
+                            <div class="media-card__footer">
+                                <span class="badge">@file.Type.ToString()</span>
+                                <span class="avatar avatar--sm" style="background:linear-gradient(135deg,@GetAuthorColors(file.AuthorId))">@GetAuthorInitials(file.AuthorId)</span>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="media-list card">
+                @foreach (var file in _filtered)
+                {
+                    <div class="media-list-row">
+                        <MediaThumb Type="file.Type" FileName="file.FileName" />
+                        <div class="media-list-row__info">
+                            <p class="media-list-row__name">@file.FileName</p>
+                            <p class="media-list-row__meta">@string.Join(", ", file.Tags.Take(3))</p>
+                        </div>
+                        <span class="badge">@file.Type</span>
+                        <span class="media-list-row__size">@file.SizeLabel</span>
+                        <span class="media-list-row__date">@file.UploadedAt.ToString("d MMM yyyy")</span>
+                        <Icon Name="download" Class="media-list-row__dl" />
+                    </div>
+                }
+            </div>
+        }
+
+        @if (!_filtered.Any())
+        {
+            <div class="empty-state">
+                <Icon Name="image" Class="empty-state__icon" />
+                <h3>Sin archivos</h3>
+                <p>Prueba con otro tipo o limpia la búsqueda.</p>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private List<MediaFile> _all = new();
+    private MediaType? _typeFilter;
+    private string _query = string.Empty;
+    private string _view = "grid";
+
+    private static readonly (MediaType Type, string Icon, string Label)[] _typeOptions =
+    {
+        (MediaType.Image,      "image",      "Imágenes"),
+        (MediaType.Pdf,        "file-text",  "PDFs"),
+        (MediaType.Word,       "file-text",  "Word"),
+        (MediaType.Excel,      "bar-chart-3","Excel"),
+        (MediaType.PowerPoint, "layers-3",   "PowerPoint"),
+        (MediaType.Video,      "play",       "Videos"),
+        (MediaType.Svg,        "pen-tool",   "SVG"),
+        (MediaType.Zip,        "folder",     "ZIP"),
+    };
+
+    protected override void OnInitialized() => _all = Data.GetMediaFiles().ToList();
+
+    private IEnumerable<MediaFile> _filtered
+    {
+        get
+        {
+            var q = _all.AsEnumerable();
+            if (_typeFilter.HasValue) q = q.Where(m => m.Type == _typeFilter.Value);
+            if (!string.IsNullOrWhiteSpace(_query))
+                q = q.Where(m => m.FileName.Contains(_query, StringComparison.OrdinalIgnoreCase));
+            return q.OrderByDescending(m => m.UploadedAt).Take(120);
+        }
+    }
+
+    private string GetAuthorInitials(Guid id) => Data.GetAuthorById(id)?.Initials ?? "??";
+    private string GetAuthorColors(Guid id)
+    {
+        var a = Data.GetAuthorById(id);
+        return a is null ? "#C41230,#8B0E25" : $"{a.AvatarColorFrom},{a.AvatarColorTo}";
+    }
+}

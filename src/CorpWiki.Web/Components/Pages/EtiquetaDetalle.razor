@@ -1,0 +1,59 @@
+@page "/etiquetas/{Slug}"
+@inject IWikiDataService Data
+
+<PageTitle>CorpWiki — #@(_tag?.Name ?? "Etiqueta")</PageTitle>
+
+@if (_tag is null)
+{
+    <div class="empty-state">
+        <Icon Name="tag" Class="empty-state__icon" />
+        <h2>Etiqueta no encontrada</h2>
+        <a class="btn btn--primary" href="/etiquetas">Ver todas las etiquetas</a>
+    </div>
+}
+else
+{
+    <Breadcrumb Items="_breadcrumb" />
+
+    <div class="entity-header">
+        <span class="entity-header__icon" style="background:var(--brand-50); color:var(--brand-600);">
+            <Icon Name="tag" />
+        </span>
+        <div>
+            <h1>#@_tag.Name</h1>
+            <p>Artículos etiquetados con @_tag.Name en toda la wiki.</p>
+            <span class="badge">@_articles.Count artículos</span>
+        </div>
+    </div>
+
+    <section class="section">
+        <div class="article-grid">
+            @foreach (var dto in _articles)
+            {
+                <ArticleCard Dto="dto" />
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = string.Empty;
+
+    private Tag? _tag;
+    private List<ArticleCardDto> _articles = new();
+    private List<BreadcrumbItem> _breadcrumb = new();
+
+    protected override void OnParametersSet()
+    {
+        _tag = Data.GetTagBySlug(Slug);
+        if (_tag is null) return;
+
+        _articles = Data.ToCardDtos(Data.GetArticlesByTag(_tag.Id)).ToList();
+        _breadcrumb = new List<BreadcrumbItem>
+        {
+            new("Inicio", "/"),
+            new("Etiquetas", "/etiquetas"),
+            new($"#{_tag.Name}", null)
+        };
+    }
+}

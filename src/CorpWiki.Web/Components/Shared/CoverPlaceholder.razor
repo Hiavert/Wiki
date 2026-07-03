@@ -1,0 +1,70 @@
+@*
+    CoverPlaceholder: genera una portada SVG completamente local.
+    Reemplaza cualquier imagen externa (picsum, CDN, etc.).
+    El patrón geométrico varía según el Seed (slug del artículo).
+*@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" class="cover-placeholder @Class"
+     aria-label="@Label" role="img">
+    <defs>
+        <linearGradient id="cg-@_id" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="@ColorFrom" />
+            <stop offset="100%" stop-color="@ColorTo" />
+        </linearGradient>
+    </defs>
+
+    <!-- Fondo degradado -->
+    <rect width="960" height="540" fill="url(#cg-@_id)" />
+
+    <!-- Patrón geométrico sobrio: rejilla de puntos -->
+    @for (int row = 0; row < 10; row++)
+    {
+        @for (int col = 0; col < 18; col++)
+        {
+            <circle cx="@(col * 56 + 28)" cy="@(row * 56 + 28)"
+                    r="1.5" fill="white" opacity="0.06" />
+        }
+    }
+
+    <!-- Formas decorativas según el seed -->
+    <rect x="@(_shape1X)" y="@(_shape1Y)" width="280" height="280"
+          rx="8" fill="white" opacity="0.04" transform="rotate(@(_rot1) @(_shape1X) @(_shape1Y))" />
+    <rect x="@(_shape2X)" y="@(_shape2Y)" width="180" height="180"
+          rx="8" fill="white" opacity="0.03" transform="rotate(@(_rot2) @(_shape2X) @(_shape2Y))" />
+
+    <!-- Línea decorativa inferior -->
+    <rect x="0" y="500" width="960" height="2" fill="white" opacity="0.10" />
+
+    <!-- Texto etiqueta -->
+   @if (!string.IsNullOrEmpty(Label))
+{
+    @:<text x="48" y="480" font-family="Segoe UI, Arial, sans-serif"
+    @:      font-size="14" font-weight="600" fill="white" opacity="0.70"
+    @:      letter-spacing="1">@Label.ToUpperInvariant()</text>
+}
+</svg>
+
+@code {
+    [Parameter] public string ColorFrom { get; set; } = "#C41230";
+    [Parameter] public string ColorTo { get; set; } = "#8B0E25";
+    [Parameter] public string Label { get; set; } = string.Empty;
+    [Parameter] public string Seed { get; set; } = "default";
+    [Parameter] public string? Class { get; set; }
+
+    private string _id = string.Empty;
+    private int _shape1X, _shape1Y, _rot1;
+    private int _shape2X, _shape2Y, _rot2;
+
+    protected override void OnParametersSet()
+    {
+        // Derivar posiciones y rotaciones desde el seed para consistencia.
+        var hash = Math.Abs(Seed.GetHashCode());
+        _id = $"{(uint)hash:x8}";
+        _shape1X = 500 + (hash % 200);
+        _shape1Y = -80 + (hash / 7 % 160);
+        _rot1 = 15 + (hash % 30);
+        _shape2X = -60 + (hash / 13 % 200);
+        _shape2Y = 300 + (hash / 17 % 100);
+        _rot2 = -(10 + hash % 25);
+    }
+}

@@ -1,0 +1,43 @@
+@page "/etiquetas"
+@inject IWikiDataService Data
+
+<PageTitle>CorpWiki — Etiquetas</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Etiquetas</h1>
+        <p>@_tags.Count etiquetas usadas en toda la base de conocimiento.</p>
+    </div>
+</div>
+
+<section class="section">
+    <SectionHeader Title="Más usadas" />
+    <div class="tag-cloud">
+        @foreach (var tag in _tags.OrderByDescending(t => t.UsageCount))
+        {
+            <TagChip Tag="tag" ShowCount="true" SizeClass="@SizeFor(tag.UsageCount)" />
+        }
+    </div>
+</section>
+
+@code {
+    private List<Tag> _tags = new();
+    private int _maxUsage = 1;
+
+    protected override void OnInitialized()
+    {
+        _tags = Data.GetTags().ToList();
+        _maxUsage = Math.Max(1, _tags.Any() ? _tags.Max(t => t.UsageCount) : 1);
+    }
+
+    private string SizeFor(int usage)
+    {
+        var ratio = (double)usage / _maxUsage;
+        return ratio switch
+        {
+            > 0.66 => "tag-chip--lg",
+            > 0.33 => "",
+            _ => "tag-chip--sm"
+        };
+    }
+}

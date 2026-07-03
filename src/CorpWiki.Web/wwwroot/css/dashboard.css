@@ -1,0 +1,180 @@
+/* =========================================================================
+   CorpWiki — Dashboard
+   ========================================================================= */
+
+.page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-8);
+}
+.page-header p {
+    margin-top: 4px;
+}
+
+/* ---------- Stat grid ---------- */
+.stat-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: var(--space-4);
+    margin-bottom: var(--space-10);
+}
+
+.stat-card {
+    padding: var(--space-4);
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    position: relative;
+}
+.stat-card__icon {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.stat-card__text { min-width: 0; }
+.stat-card__value {
+    font-size: var(--fs-lg);
+    font-weight: 800;
+    color: var(--text-primary);
+    line-height: 1.1;
+}
+.stat-card__label {
+    font-size: var(--fs-xs);
+    color: var(--text-tertiary);
+    white-space: nowrap;
+}
+.stat-card__trend {
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-3);
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 0.6875rem;
+    font-weight: 700;
+}
+.stat-card__trend--up { color: var(--accent-emerald); }
+.stat-card__trend--down { color: var(--accent-rose); }
+.stat-card__trend-icon { width: 12px; height: 12px; }
+
+/* ---------- Article list item (widgets compactos) ---------- */
+.article-list-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--border-subtle);
+    transition: opacity var(--transition-fast);
+}
+.article-list-item:last-child { border-bottom: none; padding-bottom: 0; }
+.article-list-item:hover { opacity: 0.8; }
+
+.article-list-item__icon {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface-2);
+    color: var(--text-tertiary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.article-list-item__icon .icon { width: 15px; height: 15px; }
+
+.article-list-item__info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+.article-list-item__title {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.article-list-item__meta {
+    font-size: var(--fs-xs);
+    color: var(--text-tertiary);
+}
+.article-list-item__chevron {
+    width: 14px;
+    height: 14px;
+    color: var(--text-tertiary);
+    flex-shrink: 0;
+}
+
+/* ---------- Activity feed ---------- */
+.activity-row {
+    display: flex;
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--border-subtle);
+}
+.activity-row:last-child { border-bottom: none; padding-bottom: 0; }
+.activity-row__avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: var(--radius-full);
+    background: var(--gradient-ocean);
+    color: white;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.activity-row__text {
+    font-size: var(--fs-sm);
+    color: var(--text-primary);
+    line-height: 1.4;
+}
+.activity-row__time {
+    font-size: var(--fs-xs);
+    color: var(--text-tertiary);
+    margin-top: 2px;
+}
+
+/* ---------- Category row ---------- */
+.category-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--border-subtle);
+}
+.category-row:last-child { border-bottom: none; padding-bottom: 0; }
+.category-row__icon {
+    width: 30px;
+    height: 30px;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.category-row__icon .icon { width: 15px; height: 15px; }
+.category-row__name {
+    flex: 1;
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1200px) {
+    .stat-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 640px) {
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    .page-header { flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+}

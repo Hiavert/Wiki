@@ -1,0 +1,152 @@
+@page "/estadisticas"
+@inject IWikiDataService Data
+
+<PageTitle>Wiki — Estadísticas</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Estadísticas</h1>
+        <p>Métricas de uso y actividad de la base de conocimiento técnica.</p>
+    </div>
+</div>
+
+<!-- Stat cards principales -->
+<div class="stat-grid">
+    @foreach (var s in _statCards)
+    {
+        <div class="stat-card card card--red-top">
+            <div class="stat-card__icon" style="background:@($"{s.AccentColor}18"); color:@s.AccentColor;">
+                <Icon Name="@s.Icon" />
+            </div>
+            <div class="stat-card__text">
+                <p class="stat-card__value">@s.Value</p>
+                <p class="stat-card__label">@s.Label</p>
+            </div>
+            @if (s.TrendPercent is not null)
+            {
+                <span class="stat-card__trend @(s.TrendPercent >= 0 ? "stat-card__trend--up" : "stat-card__trend--down")">
+                    <Icon Name="@(s.TrendPercent >= 0 ? "trending-up" : "trending-down")" Class="stat-card__trend-icon" />
+                    @(Math.Abs(s.TrendPercent.Value).ToString("0.#"))%
+                </span>
+            }
+        </div>
+    }
+</div>
+
+<!-- Gráficos principales -->
+@* <div class="stats-charts-row">
+    <div class="card stats-chart-card">
+        <StatsBarChart Points="_weeklyViews" Title="Vistas diarias (última semana)" BarColor="#DA1F3D" />
+    </div>
+    <div class="card stats-chart-card">
+        <StatsBarChart Points="_weeklyCreated" Title="Artículos creados por día" BarColor="#B8122D" />
+    </div>
+</div> *@
+
+<!-- Distribución por categoría -->
+<div class="two-col-grid" style="margin-bottom:var(--space-10)">
+    <div class="card" style="padding:var(--space-5)">
+        <h4 class="widget__title"><Icon Name="folder-tree" />Artículos por categoría</h4>
+        <div class="stats-category-bars">
+            @foreach (var cat in _topCategories)
+            {
+                var pct = _maxCatCount > 0 ? (double)cat.ArticlesCount / _maxCatCount * 100 : 0;
+                <div class="stats-cat-row">
+                    <span class="stats-cat-row__name">@cat.Name</span>
+                    <div class="stats-cat-row__bar-wrap">
+                        <div class="stats-cat-row__bar"
+                             style="width:@(pct.ToString("0.#"))%; background:@cat.Color;">
+                        </div>
+                    </div>
+                    <span class="stats-cat-row__count">@cat.ArticlesCount</span>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card" style="padding:var(--space-5)">
+        <h4 class="widget__title"><Icon Name="trending-up" />Artículos más vistos</h4>
+        <div>
+            @foreach (var (art, idx) in _topArticles.Select((a, i) => (a, i + 1)))
+            {
+                <div class="stats-top-row">
+                    <span class="stats-top-row__rank" style="color:@(idx <= 3 ? "var(--brand-500)" : "var(--text-tertiary)")">
+                        @idx
+                    </span>
+                    <div class="stats-top-row__info">
+                        <a class="stats-top-row__title" href="@($"/articulo/{art.Slug}")">@art.Title</a>
+                        <p class="stats-top-row__meta">@art.ViewCount vistas · @art.ReadingTimeMinutes min</p>
+                    </div>
+                    <span class="badge">@FormatK(art.ViewCount)</span>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Autores más activos -->
+<section class="section">
+    <SectionHeader Title="Autores más activos" Subtitle="Por cantidad de artículos publicados" LinkHref="/autores" />
+    <div class="stats-authors-grid">
+        @foreach (var (author, idx) in _topAuthors.Select((a, i) => (a, i)))
+        {
+            <div class="stats-author-card card">
+                <span class="stats-author-card__rank">#@(idx + 1)</span>
+                <span class="avatar avatar--md"
+                      style="background:linear-gradient(135deg,@author.AvatarColorFrom,@author.AvatarColorTo)">
+                    @author.Initials
+                </span>
+                <div class="stats-author-card__info">
+                    <p class="stats-author-card__name">@author.FullName</p>
+                    <p class="stats-author-card__role">@author.Department</p>
+                </div>
+                <div class="stats-author-card__count">
+                    <span class="stat-card__value" style="font-size:var(--fs-lg)">@author.ArticlesCount</span>
+                    <span class="stat-card__label">artículos</span>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+@code {
+    private List<StatCardDto>   _statCards     = new();
+    // private List<ChartPoint>    _weeklyViews   = new();
+    // private List<ChartPoint>    _weeklyCreated = new();
+    private List<Category>      _topCategories = new();
+    private List<Article>       _topArticles   = new();
+    private List<Author>        _topAuthors    = new();
+    private int _maxCatCount = 1;
+
+    protected override void OnInitialized()
+    {
+        var stats = Data.GetStats();
+
+        _statCards = new()
+        {
+            new() { Label = "Artículos publicados", Value = stats.TotalArticles.ToString(),
+                    Icon = "file-text",     AccentColor = "#DA1F3D", TrendPercent = 5.2 },
+            new() { Label = "Categorías activas",   Value = stats.TotalCategories.ToString(),
+                    Icon = "folder-tree",   AccentColor = "#B8122D" },
+            new() { Label = "Archivos multimedia",  Value = stats.TotalMediaFiles.ToString(),
+                    Icon = "image",         AccentColor = "#8F0A20", TrendPercent = 11.4 },
+            new() { Label = "Vistas totales",       Value = FormatK(stats.TotalViews),
+                    Icon = "eye",           AccentColor = "#DA1F3D", TrendPercent = 18.7 },
+            new() { Label = "Colaboradores",        Value = stats.TotalAuthors.ToString(),
+                    Icon = "users",         AccentColor = "#B8122D" },
+            new() { Label = "Artículos destacados", Value = stats.FeaturedArticles.ToString(),
+                    Icon = "star",          AccentColor = "#8F0A20", TrendPercent = -1.8 },
+        };
+
+        // _weeklyViews   = stats.WeeklyActivity.Select(p => new ChartPoint(p.DayLabel, p.ArticlesViewed)).ToList();
+        // _weeklyCreated = stats.WeeklyActivity.Select(p => new ChartPoint(p.DayLabel, p.ArticlesCreated)).ToList();
+
+        _topCategories = Data.GetCategories().OrderByDescending(c => c.ArticlesCount).Take(10).ToList();
+        _maxCatCount   = _topCategories.Any() ? _topCategories.Max(c => c.ArticlesCount) : 1;
+
+        _topArticles = Data.GetPopularArticles(8).ToList();
+        _topAuthors  = Data.GetAuthors().OrderByDescending(a => a.ArticlesCount).Take(6).ToList();
+    }
+
+    private static string FormatK(int v) => v >= 1000 ? $"{v / 1000.0:0.#}k" : v.ToString();
+}

@@ -1,0 +1,155 @@
+/* =========================================================================
+   CorpWiki — Modal y Formularios
+   Usado por los flujos de creación: Nueva Categoría, Nuevo Artículo.
+   Reutiliza tokens y clases de components.css (.btn, .input, .chip, .badge)
+   para no introducir un segundo lenguaje visual.
+   ========================================================================= */
+
+/* ---------- Modal ---------- */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal);
+    background: rgba(0,0,0,0.55);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 8vh var(--space-4) var(--space-8);
+    overflow-y: auto;
+    animation: overlayIn 0.18s var(--ease);
+}
+
+.modal {
+    width: 100%;
+    max-width: 480px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-lg);
+    animation: paletteIn 0.22s var(--ease);
+    flex-shrink: 0;
+}
+.modal--lg { max-width: 720px; }
+
+.modal__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-5) var(--space-5) var(--space-4);
+    border-bottom: 1px solid var(--border-subtle);
+}
+.modal__header h3 { margin: 0; }
+
+.modal__body {
+    padding: var(--space-5);
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+/* ---------- Form primitives ---------- */
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-4);
+}
+@media (max-width: 560px) {
+    .form-row { grid-template-columns: 1fr; }
+}
+
+.form-label {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--text-primary);
+}
+.form-required { color: var(--brand-500); }
+
+.form-hint {
+    font-size: var(--fs-xs);
+    color: var(--text-tertiary);
+    line-height: 1.5;
+}
+.form-hint--error { color: var(--brand-500); font-weight: 600; }
+
+textarea.input {
+    resize: vertical;
+    min-height: 84px;
+    line-height: 1.6;
+}
+
+.checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--fs-sm);
+    color: var(--text-secondary);
+    margin-bottom: var(--space-4);
+    cursor: pointer;
+}
+.checkbox-row input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--brand-500);
+    cursor: pointer;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border-subtle);
+}
+
+/* ---------- Color swatches (Nueva Categoría) ---------- */
+.color-swatch-row {
+    display: flex;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    padding-top: 4px;
+}
+.color-swatch {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-full);
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: transform var(--transition-fast), border-color var(--transition-fast);
+}
+.color-swatch:hover { transform: scale(1.1); }
+.color-swatch--active {
+    border-color: var(--text-primary);
+    box-shadow: 0 0 0 2px var(--bg-elevated), 0 0 0 4px var(--border-strong);
+}
+
+/* ---------- Article form (Nuevo Artículo) ---------- */
+.article-form { padding: var(--space-6); }
+
+.empty-state--inline {
+    min-height: auto;
+    padding: var(--space-6);
+    background: var(--bg-surface-2);
+    border: 1px dashed var(--border-default);
+    border-radius: var(--radius-lg);
+    gap: var(--space-2);
+}
+.empty-state--inline .icon { width: 28px; height: 28px; margin-bottom: 0; }
+.empty-state--inline p { font-size: var(--fs-sm); max-width: 440px; }
+
+/* ---------- TopBar: botón "Nuevo artículo" ---------- */
+.topbar__new-btn { white-space: nowrap; }
+@media (max-width: 900px) {
+    .topbar__new-btn span { display: none; }
+    .topbar__new-btn { padding: 9px; }
+}
+@media (max-width: 640px) {
+    .topbar__new-btn { display: none; }
+}

@@ -1,0 +1,16 @@
+<NavLink class="sidebar__link" href="@Href" Match="@(Exact ? NavLinkMatch.All : NavLinkMatch.Prefix)" ActiveClass="sidebar__link--active">
+    <Icon Name="@Icon" Class="sidebar__link-icon" />
+    <span class="sidebar__link-label">@Label</span>
+    @if (Badge is not null)
+    {
+        <span class="badge badge--sm">@Badge</span>
+    }
+</NavLink>
+
+@code {
+    [Parameter, EditorRequired] public string Href { get; set; } = "/";
+    [Parameter, EditorRequired] public string Icon { get; set; } = "circle";
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public bool Exact { get; set; } = false;
+    [Parameter] public string? Badge { get; set; }
+}

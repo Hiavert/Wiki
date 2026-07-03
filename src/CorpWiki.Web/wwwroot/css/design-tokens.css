@@ -1,0 +1,154 @@
+/* =========================================================================
+   Wiki — Design Tokens v2 (Davivienda Style)
+   Rojo corporativo más vivo, animaciones definidas, paleta refinada.
+   ========================================================================= */
+
+:root {
+    --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: "Consolas", "Courier New", Courier, monospace;
+
+    --fs-xs:   0.75rem;
+    --fs-sm:   0.8125rem;
+    --fs-base: 0.9375rem;
+    --fs-md:   1.0625rem;
+    --fs-lg:   1.25rem;
+    --fs-xl:   1.5rem;
+    --fs-2xl:  1.875rem;
+    --fs-3xl:  2.25rem;
+
+    --space-1:  0.25rem;
+    --space-2:  0.5rem;
+    --space-3:  0.75rem;
+    --space-4:  1rem;
+    --space-5:  1.25rem;
+    --space-6:  1.5rem;
+    --space-8:  2rem;
+    --space-10: 2.5rem;
+    --space-12: 3rem;
+    --space-16: 4rem;
+
+    --radius-sm:   6px;
+    --radius-md:   10px;
+    --radius-lg:   14px;
+    --radius-xl:   20px;
+    --radius-full: 999px;
+
+    /* Animaciones */
+    --ease:          cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-bounce:   cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-in-out:   cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-fast: 130ms var(--ease);
+    --transition-base: 200ms var(--ease);
+    --transition-slow: 350ms var(--ease);
+
+    /* Rojo Davivienda */
+    --brand-50:    #fff0f2;
+    --brand-100:   #ffe0e4;
+    --brand-200:   #ffc0c8;
+    --brand-300:   #ff8090;
+    --brand-400:   #f04060;
+    --brand-500:   #DA1F3D;   /* Rojo Davivienda principal */
+    --brand-600:   #B8122D;
+    --brand-700:   #8F0A20;
+    --brand-800:   #6B0718;
+    --brand-accent:#F02840;   /* hover/foco */
+
+    --gradient-brand:    linear-gradient(135deg, #DA1F3D 0%, #8F0A20 100%);
+    --gradient-brand-h:  linear-gradient(135deg, #F02840 0%, #B8122D 100%);
+    --gradient-dark:     linear-gradient(180deg, #1A0A0D 0%, #0C0C0C 100%);
+
+    /* Colores auxiliares sobrios */
+    --color-success: #1a5e35;
+    --color-warning: #7a4f00;
+    --color-danger:  #6b0a0a;
+    --color-info:    #0f2d5c;
+
+    /* Acentos puntuales (rating, tendencias, degradados secundarios).
+       Antes se usaban en article.css/dashboard.css/search.css sin estar
+       definidos en ningún :root, lo que rompía esos colores en silencio. */
+    --accent-amber:   #f59e0b;
+    --accent-emerald: #10b981;
+    --accent-rose:    #f43f5e;
+    --gradient-ocean: linear-gradient(135deg, #0ea5e9 0%, #0f2d5c 100%);
+
+    --z-sidebar: 100;
+    --z-topbar:  90;
+    --z-overlay: 1000;
+    --z-modal:   1100;
+
+    /* Sidebar */
+    --sidebar-width:    272px;
+    --sidebar-collapsed: 68px;
+    --topbar-height:    58px;
+}
+
+/* =========================================================================
+   DARK MODE
+   ========================================================================= */
+[data-theme="dark"] {
+    --bg-canvas:    #0A0A0A;
+    --bg-surface:   #121212;
+    --bg-surface-2: #1A1A1A;
+    --bg-surface-3: #222222;
+    --bg-elevated:  #181818;
+    --bg-hover:     rgba(255,255,255,0.05);
+    --bg-active:    rgba(255,255,255,0.08);
+    --bg-glass:     rgba(18,18,18,0.85);
+    --bg-sidebar:   #0F0F0F;
+
+    --border-subtle:  rgba(255,255,255,0.05);
+    --border-default: rgba(255,255,255,0.09);
+    --border-strong:  rgba(255,255,255,0.16);
+    --border-brand:   rgba(218,31,61,0.40);
+
+    --text-primary:   #F4F4F4;
+    --text-secondary: #A0A0A0;
+    --text-tertiary:  #585858;
+    --text-on-brand:  #FFFFFF;
+
+    --shadow-sm:   0 1px 3px rgba(0,0,0,0.5);
+    --shadow-md:   0 4px 20px rgba(0,0,0,0.55), 0 1px 3px rgba(0,0,0,0.4);
+    --shadow-lg:   0 12px 40px rgba(0,0,0,0.65), 0 2px 8px rgba(0,0,0,0.5);
+    --shadow-brand: 0 4px 20px rgba(218,31,61,0.35), 0 1px 4px rgba(218,31,61,0.2);
+    --shadow-glow:  0 0 0 1px rgba(218,31,61,0.35), 0 6px 24px rgba(218,31,61,0.20);
+
+    /* Sidebar activo */
+    --sidebar-active-bg:   rgba(218,31,61,0.15);
+    --sidebar-active-text: #F06070;
+    --sidebar-active-dot:  #DA1F3D;
+}
+
+/* =========================================================================
+   LIGHT MODE
+   ========================================================================= */
+[data-theme="light"] {
+    --bg-canvas:    #F2F2F2;
+    --bg-surface:   #FFFFFF;
+    --bg-surface-2: #F7F7F7;
+    --bg-surface-3: #EEEEEE;
+    --bg-elevated:  #FFFFFF;
+    --bg-hover:     rgba(0,0,0,0.04);
+    --bg-active:    rgba(218,31,61,0.07);
+    --bg-glass:     rgba(255,255,255,0.92);
+    --bg-sidebar:   #FFFFFF;
+
+    --border-subtle:  rgba(0,0,0,0.07);
+    --border-default: rgba(0,0,0,0.12);
+    --border-strong:  rgba(0,0,0,0.20);
+    --border-brand:   rgba(218,31,61,0.30);
+
+    --text-primary:   #0A0A0A;
+    --text-secondary: #444444;
+    --text-tertiary:  #8A8A8A;
+    --text-on-brand:  #FFFFFF;
+
+    --shadow-sm:   0 1px 3px rgba(0,0,0,0.08);
+    --shadow-md:   0 4px 16px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.06);
+    --shadow-lg:   0 12px 32px rgba(0,0,0,0.12), 0 2px 6px rgba(0,0,0,0.06);
+    --shadow-brand: 0 4px 20px rgba(218,31,61,0.25), 0 1px 4px rgba(218,31,61,0.15);
+    --shadow-glow:  0 0 0 1px rgba(218,31,61,0.25), 0 6px 20px rgba(218,31,61,0.14);
+
+    --sidebar-active-bg:   rgba(218,31,61,0.09);
+    --sidebar-active-text: #B8122D;
+    --sidebar-active-dot:  #DA1F3D;
+}

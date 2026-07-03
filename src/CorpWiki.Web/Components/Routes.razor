@@ -1,0 +1,16 @@
+<Router AppAssembly="@typeof(Program).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <LayoutView Layout="@typeof(MainLayout)">
+            <div class="empty-state">
+                <Icon Name="compass" Class="empty-state__icon" />
+                <h2>No encontramos esta página</h2>
+                <p>Puede que el artículo se haya movido o no exista todavía.</p>
+                <a class="btn btn--primary" href="/">Volver al inicio</a>
+            </div>
+        </LayoutView>
+    </NotFound>
+</Router>

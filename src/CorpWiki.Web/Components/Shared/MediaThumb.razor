@@ -1,0 +1,34 @@
+@*
+    MediaThumb: miniatura 100% local para cualquier tipo de archivo.
+    Muestra el ícono del tipo sobre un fondo con gradiente.
+    No usa imágenes externas ni CDN.
+*@
+
+<div class="media-thumb media-thumb--@Type.ToString().ToLower()" title="@FileName">
+    <Icon Name="@_icon" Class="media-thumb__icon" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public MediaType Type { get; set; }
+    [Parameter] public string FileName { get; set; } = string.Empty;
+
+    private string _icon = "file";
+
+    protected override void OnParametersSet()
+    {
+        _icon = Type switch
+        {
+            MediaType.Image       => "image",
+            MediaType.Video       => "play",
+            MediaType.Pdf         => "file-text",
+            MediaType.Word        => "file-text",
+            MediaType.Excel       => "bar-chart-3",
+            MediaType.PowerPoint  => "layers-3",
+            MediaType.Audio       => "activity",
+            MediaType.Gif         => "image",
+            MediaType.Svg         => "pen-tool",
+            MediaType.Zip         => "folder",
+            _                     => "file"
+        };
+    }
+}

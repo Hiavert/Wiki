@@ -1,0 +1,59 @@
+@page "/categorias/{Slug}"
+@inject IWikiDataService Data
+
+<PageTitle>CorpWiki — @(_category?.Name ?? "Categoría")</PageTitle>
+
+@if (_category is null)
+{
+    <div class="empty-state">
+        <Icon Name="folder-tree" Class="empty-state__icon" />
+        <h2>Categoría no encontrada</h2>
+        <a class="btn btn--primary" href="/categorias">Ver todas las categorías</a>
+    </div>
+}
+else
+{
+    <Breadcrumb Items="_breadcrumb" />
+
+    <div class="entity-header" style="background:@($"{_category.Color}14");">
+        <span class="entity-header__icon" style="background:@($"{_category.Color}22"); color:@_category.Color;">
+            <Icon Name="@_category.Icon" />
+        </span>
+        <div>
+            <h1>@_category.Name</h1>
+            <p>@_category.Description</p>
+            <span class="badge">@_articles.Count artículos</span>
+        </div>
+    </div>
+
+    <section class="section">
+        <div class="article-grid">
+            @foreach (var dto in _articles)
+            {
+                <ArticleCard Dto="dto" />
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = string.Empty;
+
+    private Category? _category;
+    private List<ArticleCardDto> _articles = new();
+    private List<BreadcrumbItem> _breadcrumb = new();
+
+    protected override void OnParametersSet()
+    {
+        _category = Data.GetCategoryBySlug(Slug);
+        if (_category is null) return;
+
+        _articles = Data.ToCardDtos(Data.GetArticlesByCategory(_category.Id)).ToList();
+        _breadcrumb = new List<BreadcrumbItem>
+        {
+            new("Inicio", "/"),
+            new("Categorías", "/categorias"),
+            new(_category.Name, null)
+        };
+    }
+}

@@ -1,0 +1,35 @@
+@page "/favoritos"
+@inject IWikiDataService Data
+
+<PageTitle>Wiki — Favoritos</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Favoritos</h1>
+        <p>Artículos que guardaste para consultar rápidamente.</p>
+    </div>
+</div>
+
+@if (_cards.Count == 0)
+{
+    <div class="empty-state">
+        <Icon Name="star" Class="empty-state__icon" />
+        <h3>Sin favoritos aún</h3>
+        <p>Cuando marques un artículo como favorito aparecerá aquí.</p>
+        <a class="btn btn--primary" href="/explorar">Explorar documentación</a>
+    </div>
+}
+else
+{
+    <div class="article-grid">
+        @foreach (var dto in _cards)
+        {
+            <ArticleCard Dto="dto" />
+        }
+    </div>
+}
+
+@code {
+    private List<ArticleCardDto> _cards = new();
+    protected override void OnInitialized() => _cards = Data.ToCardDtos(Data.GetFavoriteArticles()).ToList();
+}

@@ -1,0 +1,78 @@
+<a class="featured-card card card--interactive" href="@($"/articulo/{Dto.Article.Slug}")">
+    <div class="featured-card__cover">
+        <CoverPlaceholder ColorFrom="@Dto.Category.Color"
+                          ColorTo="@DarkenHex(Dto.Category.Color)"
+                          Label="@Dto.Category.Name"
+                          Seed="@Dto.Article.Slug" />
+        @if (Dto.Article.IsFeatured)
+        {
+            <span class="featured-card__star-badge">
+                <Icon Name="star" /> Destacado
+            </span>
+        }
+    </div>
+
+    <div class="featured-card__body">
+        <div class="featured-card__eyebrow">
+            <span class="badge badge--brand">
+                <Icon Name="@Dto.Category.Icon" />
+                @Dto.Category.Name
+            </span>
+            <span class="featured-card__reading-time">
+                <Icon Name="clock" /> @Dto.Article.ReadingTimeMinutes min
+            </span>
+        </div>
+
+        <h2 class="featured-card__title">@Dto.Article.Title</h2>
+        <p class="featured-card__summary">@Dto.Article.Summary</p>
+
+        <div class="featured-card__tags">
+            @foreach (var tag in Dto.Tags.Take(4))
+            {
+                <span class="chip">@tag.Name</span>
+            }
+        </div>
+
+        <div class="featured-card__footer">
+            <div class="featured-card__author">
+                <span class="avatar avatar--sm"
+                      style="background:linear-gradient(135deg,@Dto.Author.AvatarColorFrom,@Dto.Author.AvatarColorTo)">
+                    @Dto.Author.Initials
+                </span>
+                <div>
+                    <p class="featured-card__author-name">@Dto.Author.FullName</p>
+                    <p class="featured-card__author-role">@Dto.Author.Role</p>
+                </div>
+            </div>
+
+            <div class="featured-card__stats">
+                <span><Icon Name="eye" />@FormatCount(Dto.Article.ViewCount) vistas</span>
+                <span><Icon Name="history" />@Dto.Article.UpdatedAt.ToString("d MMM yyyy")</span>
+            </div>
+        </div>
+
+        <div class="featured-card__cta">
+            Leer artículo <Icon Name="arrow-right" />
+        </div>
+    </div>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public ArticleCardDto Dto { get; set; } = default!;
+
+    private static string FormatCount(int count) =>
+        count >= 1000 ? $"{count / 1000.0:0.#}k" : count.ToString();
+
+    private static string DarkenHex(string hex)
+    {
+        try
+        {
+            hex = hex.TrimStart('#');
+            int r = Math.Max(0, Convert.ToInt32(hex[..2], 16) - 50);
+            int g = Math.Max(0, Convert.ToInt32(hex[2..4], 16) - 50);
+            int b = Math.Max(0, Convert.ToInt32(hex[4..6], 16) - 50);
+            return $"#{r:X2}{g:X2}{b:X2}";
+        }
+        catch { return "#3A0A14"; }
+    }
+}

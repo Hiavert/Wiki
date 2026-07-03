@@ -1,0 +1,20 @@
+<div class="stat-card card">
+    <div class="stat-card__icon" style="background:@($"{Dto.AccentColor}1a"); color:@Dto.AccentColor;">
+        <Icon Name="@Dto.Icon" />
+    </div>
+    <div class="stat-card__text">
+        <p class="stat-card__value">@Dto.Value</p>
+        <p class="stat-card__label">@Dto.Label</p>
+    </div>
+    @if (Dto.TrendPercent is not null)
+    {
+        <span class="stat-card__trend @(Dto.TrendPercent >= 0 ? "stat-card__trend--up" : "stat-card__trend--down")">
+            <Icon Name="@(Dto.TrendPercent >= 0 ? "trending-up" : "trending-down")" Class="stat-card__trend-icon" />
+            @(Math.Abs(Dto.TrendPercent.Value).ToString("0.#"))%
+        </span>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public StatCardDto Dto { get; set; } = default!;
+}

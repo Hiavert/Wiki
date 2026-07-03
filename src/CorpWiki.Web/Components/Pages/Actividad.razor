@@ -1,0 +1,97 @@
+@page "/actividad"
+@inject IWikiDataService Data
+
+<PageTitle>Wiki — Actividad</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Actividad del equipo</h1>
+        <p>Últimas publicaciones, actualizaciones y cargas de archivos en la Wiki.</p>
+    </div>
+</div>
+
+<div class="two-col-grid">
+    <div>
+        <section class="section">
+            <SectionHeader Title="Últimas acciones" />
+            <div class="widget card">
+                @foreach (var item in _activity)
+                {
+                    var author = Data.GetAuthorById(item.AuthorId);
+                    <div class="activity-row">
+                        <span class="avatar avatar--sm"
+                              style="background:linear-gradient(135deg,@(author?.AvatarColorFrom ?? "#C41230"),@(author?.AvatarColorTo ?? "#8B0E25"))">
+                            @(author?.Initials ?? "??")
+                        </span>
+                        <div style="flex:1; min-width:0">
+                            <p class="activity-row__text">@item.Description</p>
+                            <p class="activity-row__time">@Relative(item.OccurredAt)</p>
+                        </div>
+                        <span class="badge">@TypeLabel(item.Type)</span>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+
+    <aside>
+        <section class="section">
+            <SectionHeader Title="Artículos recientes" />
+            <div class="widget card">
+                @foreach (var a in _recent)
+                {
+                    <ArticleListItem Article="a" Icon="file-text"
+                                     MetaText="@Relative(a.UpdatedAt)" />
+                }
+            </div>
+        </section>
+
+        <section class="section">
+            <SectionHeader Title="Archivos recientes" />
+            <div class="widget card">
+                @foreach (var f in _recentFiles)
+                {
+                    <div class="activity-row">
+                        <MediaThumb Type="f.Type" FileName="f.FileName" />
+                        <div style="flex:1; min-width:0; overflow:hidden">
+                            <p class="activity-row__text" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">@f.FileName</p>
+                            <p class="activity-row__time">@f.SizeLabel · @Relative(f.UploadedAt)</p>
+                        </div>
+                    </div>
+                }
+            </div>
+        </section>
+    </aside>
+</div>
+
+@code {
+    private List<ActivityItem> _activity    = new();
+    private List<Article>      _recent      = new();
+    private List<MediaFile>    _recentFiles = new();
+
+    protected override void OnInitialized()
+    {
+        _activity    = Data.GetRecentActivity(30).ToList();
+        _recent      = Data.GetRecentArticles(8).ToList();
+        _recentFiles = Data.GetMediaFiles().OrderByDescending(m => m.UploadedAt).Take(8).ToList();
+    }
+
+    private static string TypeLabel(ActivityType t) => t switch
+    {
+        ActivityType.ArticleCreated  => "Nuevo",
+        ActivityType.ArticleUpdated  => "Actualizado",
+        ActivityType.CommentAdded    => "Comentario",
+        ActivityType.FileUploaded    => "Archivo",
+        ActivityType.CategoryCreated => "Categoría",
+        _                            => "Acción"
+    };
+
+    private static string Relative(DateTime d)
+    {
+        var diff = DateTime.UtcNow - d;
+        if (diff.TotalHours < 1)  return "hace minutos";
+        if (diff.TotalHours < 24) return $"hace {(int)diff.TotalHours}h";
+        if (diff.TotalDays < 30)  return $"hace {(int)diff.TotalDays}d";
+        return d.ToString("d MMM yyyy");
+    }
+}

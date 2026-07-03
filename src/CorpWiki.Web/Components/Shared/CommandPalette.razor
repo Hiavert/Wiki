@@ -1,0 +1,129 @@
+@implements IDisposable
+@using CorpWiki.Application.Services
+@inject SearchService Search
+@inject NavigationManager Nav
+
+@if (_ui.IsCommandPaletteOpen)
+{
+    <div class="command-palette-overlay" @onclick="_ui.CloseCommandPalette">
+        <div class="command-palette" @onclick:stopPropagation="true">
+            <div class="command-palette__input">
+                <Icon Name="search" />
+                <input type="text"
+                       placeholder="Buscar artículos, categorías, autores, archivos..."
+                       @bind="_query"
+                       @bind:event="oninput"
+                       @onkeydown="HandleKey"
+                       autofocus />
+                <kbd class="sidebar__kbd">Esc</kbd>
+            </div>
+
+            <div class="command-palette__results">
+                @if (string.IsNullOrWhiteSpace(_query))
+                {
+                    <p class="command-palette__section-title">Accesos rápidos</p>
+                    <div class="command-palette__item" @onclick='() => GoTo("/dashboard")'>
+                        <Icon Name="layout-dashboard" /> Ir al Dashboard
+                    </div>
+                    <div class="command-palette__item" @onclick='() => GoTo("/explorar")'>
+                        <Icon Name="compass" /> Explorar contenido
+                    </div>
+                    <div class="command-palette__item" @onclick='() => GoTo("/multimedia")'>
+                        <Icon Name="image" /> Biblioteca multimedia
+                    </div>
+                    <div class="command-palette__item" @onclick='() => GoTo("/favoritos")'>
+                        <Icon Name="star" /> Mis favoritos
+                    </div>
+
+                    @if (Search.History.Count > 0)
+                    {
+                        <p class="command-palette__section-title">Búsquedas recientes</p>
+                        @foreach (var h in Search.History.Take(4))
+                        {
+                            <div class="command-palette__item" @onclick="() => SetQuery(h)">
+                                <Icon Name="history" /> @h
+                            </div>
+                        }
+                    }
+                }
+                else
+                {
+                    var results = Search.Execute(_query, new SearchFilters()).Results.Take(8).ToList();
+                    @if (results.Count == 0)
+                    {
+                        <p class="command-palette__hint">
+                            Sin resultados para "@_query".
+                            <button class="command-palette__link" @onclick="GoToSearch">
+                                Ver búsqueda avanzada →
+                            </button>
+                        </p>
+                    }
+                    else
+                    {
+                        <p class="command-palette__section-title">Resultados</p>
+                        @foreach (var r in results)
+                        {
+                            <div class="command-palette__item" @onclick="() => GoTo(r.Url)">
+                                <Icon Name="@r.Icon" />
+                                <span>@r.Title</span>
+                                <span class="command-palette__item-sub">@r.Subtitle</span>
+                            </div>
+                        }
+                        <button class="command-palette__more" @onclick="GoToSearch">
+                            Ver todos los resultados →
+                        </button>
+                    }
+                }
+            </div>
+
+            <div class="command-palette__footer">
+                <span><kbd>↵</kbd> Seleccionar</span>
+                <span><kbd>Esc</kbd> Cerrar</span>
+                <span><kbd>↑↓</kbd> Navegar</span>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Inject] private UiStateService _ui { get; set; } = default!;
+    private string _query = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        _ui.OnChange += Refresh;
+    }
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    private void HandleKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") _ui.CloseCommandPalette();
+        if (e.Key == "Enter") GoToSearch();
+    }
+
+    private void SetQuery(string q)
+    {
+        _query = q;
+    }
+
+    private void GoTo(string url)
+    {
+        _ui.CloseCommandPalette();
+        _query = string.Empty;
+        Nav.NavigateTo(url);
+    }
+
+    private void GoToSearch()
+    {
+        var url = string.IsNullOrWhiteSpace(_query)
+            ? "/buscar"
+            : $"/buscar?q={Uri.EscapeDataString(_query)}";
+        GoTo(url);
+    }
+
+    public void Dispose()
+    {
+        _ui.OnChange -= Refresh;
+    }
+}

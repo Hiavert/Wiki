@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>CorpWiki.Infrastructure</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CorpWiki.Application\CorpWiki.Application.csproj" />
+    <ProjectReference Include="..\CorpWiki.Domain\CorpWiki.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,42 @@
+@implements IDisposable
+
+<header class="topbar">
+    <div class="topbar__left">
+        <button class="icon-btn icon-btn--ghost topbar__menu-btn" @onclick="_ui.ToggleSidebar" title="Abrir menú">
+            <Icon Name="panel-left" />
+        </button>
+
+        <button class="topbar__quick-search" @onclick="_ui.OpenCommandPalette">
+            <Icon Name="search" />
+            <span>Buscar documentación...</span>
+            <kbd class="sidebar__kbd">Ctrl K</kbd>
+        </button>
+    </div>
+
+    <div class="topbar__right">
+        <a class="btn btn--primary btn--sm topbar__new-btn" href="/articulos/nuevo">
+            <Icon Name="plus" /> <span>Nuevo artículo</span>
+        </a>
+
+        <button class="icon-btn icon-btn--ghost" @onclick="ToggleTheme" title="Cambiar tema">
+            <Icon Name="@(_ui.Theme == "dark" ? "sun" : "moon")" />
+        </button>
+
+        <button class="icon-btn icon-btn--ghost" title="Notificaciones">
+            <Icon Name="bell" />
+            <span class="icon-btn__dot"></span>
+        </button>
+
+        <a class="avatar avatar--sm topbar__avatar" href="/perfil"
+           style="background:linear-gradient(135deg,#C41230,#8B0E25)" title="Mi perfil">HM</a>
+    </div>
+</header>
+
+@code {
+    [Inject] private UiStateService _ui { get; set; } = default!;
+
+    protected override void OnInitialized() => _ui.OnChange += Refresh;
+    private void Refresh() => InvokeAsync(StateHasChanged);
+    private void ToggleTheme() => _ui.ToggleTheme();
+    public void Dispose() => _ui.OnChange -= Refresh;
+}

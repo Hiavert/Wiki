@@ -1,0 +1,115 @@
+@page "/explorar"
+@inject IWikiDataService Data
+
+<PageTitle>CorpWiki — Explorar</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Explorar</h1>
+        <p>Navega todo el contenido de la base de conocimiento por categoría, etiqueta o búsqueda libre.</p>
+    </div>
+</div>
+
+<div class="explorer-layout">
+    <aside class="explorer-sidebar card">
+        <div class="explorer-sidebar__section">
+            <p class="sidebar__group-title">Categorías</p>
+            <NavigationTree Categories="_categories" SelectedCategoryId="_selectedCategoryId" OnSelect="OnCategorySelected" />
+        </div>
+
+        <div class="explorer-sidebar__section">
+            <p class="sidebar__group-title">Etiquetas populares</p>
+            <div class="explorer-sidebar__tags">
+                @foreach (var tag in _popularTags)
+                {
+                    <button class="chip @(_selectedTagId == tag.Id ? "chip--active" : "")" @onclick="() => ToggleTag(tag.Id)">
+                        @tag.Name
+                    </button>
+                }
+            </div>
+        </div>
+    </aside>
+
+    <div class="explorer-main">
+        <div class="explorer-toolbar">
+            <div class="explorer-search">
+                <Icon Name="search" />
+                <input class="explorer-search__input" type="text" placeholder="Buscar dentro de los resultados..." @bind="_query" @bind:event="oninput" />
+            </div>
+
+            <select class="input explorer-sort" @bind="_sortMode">
+                <option value="recent">Más recientes</option>
+                <option value="popular">Más populares</option>
+                <option value="az">Alfabético (A-Z)</option>
+            </select>
+        </div>
+
+        <p class="explorer-results-count">@_filtered.Count() artículo(s) encontrados</p>
+
+        <div class="article-grid">
+            @foreach (var dto in _filtered)
+            {
+                <ArticleCard Dto="dto" />
+            }
+        </div>
+
+        @if (!_filtered.Any())
+        {
+            <div class="empty-state">
+                <Icon Name="search" Class="empty-state__icon" />
+                <h3>Sin resultados</h3>
+                <p>Prueba quitando filtros o usando otras palabras clave.</p>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private IReadOnlyList<Category> _categories = new List<Category>();
+    private IReadOnlyList<Tag> _popularTags = new List<Tag>();
+    private List<ArticleCardDto> _allCards = new();
+
+    private Guid? _selectedCategoryId;
+    private Guid? _selectedTagId;
+    private string _query = string.Empty;
+    private string _sortMode = "recent";
+
+    protected override void OnInitialized()
+    {
+        _categories = Data.GetCategories().OrderBy(c => c.Name).ToList();
+        _popularTags = Data.GetPopularTags(16);
+        _allCards = Data.ToCardDtos(Data.GetArticles()).ToList();
+    }
+
+    private IEnumerable<ArticleCardDto> _filtered
+    {
+        get
+        {
+            var query = _allCards.AsEnumerable();
+
+            if (_selectedCategoryId is not null)
+                query = query.Where(d => d.Article.CategoryId == _selectedCategoryId);
+
+            if (_selectedTagId is not null)
+                query = query.Where(d => d.Article.TagIds.Contains(_selectedTagId.Value));
+
+            if (!string.IsNullOrWhiteSpace(_query))
+                query = query.Where(d =>
+                    d.Article.Title.Contains(_query, StringComparison.OrdinalIgnoreCase) ||
+                    d.Article.Summary.Contains(_query, StringComparison.OrdinalIgnoreCase));
+
+            query = _sortMode switch
+            {
+                "popular" => query.OrderByDescending(d => d.Article.ViewCount),
+                "az" => query.OrderBy(d => d.Article.Title),
+                _ => query.OrderByDescending(d => d.Article.UpdatedAt)
+            };
+
+            return query.Take(60);
+        }
+    }
+
+    private void OnCategorySelected(Guid? id) => _selectedCategoryId = id;
+
+    private void ToggleTag(Guid id) => _selectedTagId = _selectedTagId == id ? null : id;
+}

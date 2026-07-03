@@ -1,0 +1,134 @@
+@page "/articulos"
+@inject IWikiDataService Data
+
+<PageTitle>CorpWiki — Artículos</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Artículos</h1>
+        <p>@_filtered.Count de @_all.Count artículos publicados en la base de conocimiento.</p>
+    </div>
+    <div class="page-header__actions">
+        <a class="btn btn--primary" href="/articulos/nuevo">
+            <Icon Name="plus" /> Nuevo Artículo
+        </a>
+    </div>
+</div>
+
+<div class="explorer-toolbar">
+    <div class="explorer-search">
+        <Icon Name="search" />
+        <input class="explorer-search__input"
+               type="text"
+               placeholder="Buscar por título o resumen..."
+               @bind="_query"
+               @bind:event="oninput"
+               @bind:after="ApplyFilters" />
+    </div>
+
+    <select class="input explorer-sort"
+            @bind="_categoryFilter"
+            @bind:after="ApplyFilters">
+        <option value="">Todas las categorías</option>
+        @foreach (var category in _categories)
+        {
+            <option value="@category.Id">@category.Name</option>
+        }
+    </select>
+
+    <select class="input explorer-sort"
+            @bind="_statusFilter"
+            @bind:after="ApplyFilters">
+        <option value="">Todos los estados</option>
+        <option value="Published">Publicado</option>
+        <option value="Draft">Borrador</option>
+        <option value="InReview">En revisión</option>
+    </select>
+</div>
+
+<p class="explorer-results-count">@_filtered.Count resultado@(_filtered.Count != 1 ? "s" : "")</p>
+
+@if (_filtered.Count == 0)
+{
+    <div class="empty-state">
+        <Icon Name="file-text" Class="empty-state__icon" />
+        <h3>No hay artículos con estos filtros</h3>
+        <p>Probá con otros términos o creá el primer artículo de esta categoría.</p>
+        <a class="btn btn--primary" href="/articulos/nuevo">
+            <Icon Name="plus" /> Nuevo Artículo
+        </a>
+    </div>
+}
+else
+{
+    <div class="media-list card">
+        @foreach (var dto in _filtered)
+        {
+            <div class="media-list-row">
+                <span class="article-list-item__icon"><Icon Name="file-text" /></span>
+                <div class="media-list-row__info">
+                    <a class="media-list-row__name" href="@($"/articulo/{dto.Article.Slug}")">@dto.Article.Title</a>
+                    <p class="media-list-row__meta">@dto.Category.Name · @dto.Author.FullName</p>
+                </div>
+                <span class="badge @StatusBadgeClass(dto.Article.Status)">@StatusLabel(dto.Article.Status)</span>
+                <span class="media-list-row__date">@dto.Article.UpdatedAt.ToString("d MMM yyyy")</span>
+                <span class="media-list-row__meta"><Icon Name="eye" /> @dto.Article.ViewCount</span>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<ArticleCardDto> _all = new();
+    private List<ArticleCardDto> _filtered = new();
+    private List<Category> _categories = new();
+
+    private string _query = string.Empty;
+    private string _categoryFilter = string.Empty;
+    private string _statusFilter = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        _categories = Data.GetCategories().OrderBy(c => c.Name).ToList();
+        _all = Data.ToCardDtos(Data.GetArticles().OrderByDescending(a => a.UpdatedAt)).ToList();
+        _filtered = _all;
+    }
+
+    private void ApplyFilters()
+    {
+        IEnumerable<ArticleCardDto> result = _all;
+
+        if (!string.IsNullOrWhiteSpace(_query))
+        {
+            result = result.Where(dto =>
+                dto.Article.Title.Contains(_query, StringComparison.OrdinalIgnoreCase) ||
+                dto.Article.Summary.Contains(_query, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (Guid.TryParse(_categoryFilter, out var categoryId))
+        {
+            result = result.Where(dto => dto.Category.Id == categoryId);
+        }
+
+        if (!string.IsNullOrEmpty(_statusFilter) && Enum.TryParse<ArticleStatus>(_statusFilter, out var status))
+        {
+            result = result.Where(dto => dto.Article.Status == status);
+        }
+
+        _filtered = result.ToList();
+    }
+
+    private static string StatusLabel(ArticleStatus status) => status switch
+    {
+        ArticleStatus.Published => "Publicado",
+        ArticleStatus.Draft => "Borrador",
+        ArticleStatus.InReview => "En revisión",
+        _ => status.ToString()
+    };
+
+    private static string StatusBadgeClass(ArticleStatus status) => status switch
+    {
+        ArticleStatus.Published => "badge--brand",
+        _ => ""
+    };
+}

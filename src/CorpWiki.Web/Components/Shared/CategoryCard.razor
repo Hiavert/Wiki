@@ -1,0 +1,18 @@
+@*
+    CategoryCard: componente reutilizable usado en Inicio, Explorar y el
+    módulo de Categorías.
+*@
+
+<a class="category-card card card--interactive" href="@($"/categorias/{Category.Slug}")">
+    <div class="category-card__icon" style="background:@($"{Category.Color}1a"); color:@Category.Color;">
+        <Icon Name="@Category.Icon" />
+    </div>
+    <div class="category-card__info">
+        <h4 class="category-card__name">@Category.Name</h4>
+        <p class="category-card__count">@Category.ArticlesCount artículos</p>
+    </div>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public Category Category { get; set; } = default!;
+}

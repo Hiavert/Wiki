@@ -1,0 +1,204 @@
+@page "/articulo/{Slug}"
+@inject IWikiDataService Data
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+
+<PageTitle>CorpWiki — @(_article?.Title ?? "Artículo")</PageTitle>
+
+@if (_article is null)
+{
+    <div class="empty-state">
+        <Icon Name="file-text" Class="empty-state__icon" />
+        <h2>Artículo no encontrado</h2>
+        <p>Puede que se haya movido o eliminado.</p>
+        <a class="btn btn--primary" href="/explorar">Ver todos los artículos</a>
+    </div>
+}
+else
+{
+    <Breadcrumb Items="_breadcrumb" />
+
+    <div class="article-layout">
+        <article class="article-main">
+            <div class="article-main__category">
+                <span class="badge badge--brand">
+                    <Icon Name="@_category!.Icon" /> @_category.Name
+                </span>
+                @if (_article.IsFeatured)
+                {
+                    <span class="badge"><Icon Name="star" /> Destacado</span>
+                }
+            </div>
+
+            <h1>@_article.Title</h1>
+            <p class="article-main__summary">@_article.Summary</p>
+
+            <div class="article-main__meta">
+                <div class="article-main__author">
+                    <span class="avatar avatar--md" style="background:linear-gradient(135deg, @_author!.AvatarColorFrom, @_author.AvatarColorTo)">@_author.Initials</span>
+                    <div>
+                        <p class="article-main__author-name">@_author.FullName</p>
+                        <p class="article-main__author-role">@_author.Role</p>
+                    </div>
+                </div>
+
+                <div class="article-main__stats">
+                    <span><Icon Name="clock" />@_article.ReadingTimeMinutes min de lectura</span>
+                    <span><Icon Name="eye" />@_article.ViewCount vistas</span>
+                    <span><Icon Name="history" />Actualizado @_article.UpdatedAt.ToString("d MMM yyyy")</span>
+                </div>
+            </div>
+
+            <div class="article-main__actions">
+                <Rating Value="_article.Rating" Count="_article.RatingCount" />
+                <button class="btn btn--secondary btn--sm" @onclick="CopyLink">
+                    <Icon Name="copy" /> @(_copied ? "¡Enlace copiado!" : "Compartir")
+                </button>
+            </div>
+
+            <img class="article-main__cover" src="@_article.CoverImageUrl" alt="@_article.Title" />
+
+            <ArticleBody Blocks="_article.Content" />
+
+            @if (_attachments.Count > 0)
+            {
+                <section class="section">
+                    <h3>Archivos adjuntos</h3>
+                    <div class="attachments-grid">
+                        @foreach (var file in _attachments)
+                        {
+                            <div class="file-row">
+                                <span class="file-row__icon"><Icon Name="file-text" /></span>
+                                <span class="file-row__info">
+                                    <span class="file-row__name">@file.FileName</span>
+                                    <span class="file-row__meta">@file.Type · @file.SizeLabel</span>
+                                </span>
+                                <Icon Name="download" Class="file-row__download" />
+                            </div>
+                        }
+                    </div>
+                </section>
+            }
+
+            <section class="section version-history">
+                <h3>Historial de versiones</h3>
+                <div class="version-timeline">
+                    @foreach (var v in _article.Versions.OrderByDescending(v => v.EditedAt))
+                    {
+                        <div class="version-row">
+                            <span class="version-row__dot"></span>
+                            <div>
+                                <p class="version-row__label">@v.VersionLabel — @Data.GetAuthorById(v.EditedByAuthorId)?.FullName</p>
+                                <p class="version-row__summary">@v.ChangeSummary</p>
+                                <p class="version-row__date">@v.EditedAt.ToString("d MMM yyyy")</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </section>
+
+            <section class="section">
+                <h3>Comentarios (@_comments.Count)</h3>
+                <div class="comment-composer">
+                    <textarea class="input" rows="2" placeholder="Escribe un comentario..." @bind="_newComment"></textarea>
+                    <button class="btn btn--primary btn--sm" @onclick="AddComment">Comentar</button>
+                </div>
+                <div class="comments-list">
+                    @foreach (var c in _comments)
+                    {
+                        var author = Data.GetAuthorById(c.AuthorId);
+                        <CommentCard AuthorName="@(author?.FullName ?? "Anónimo")"
+                                     AuthorInitials="@(author?.Initials ?? "??")"
+                                     AuthorColorFrom="@(author?.AvatarColorFrom ?? "#6366f1")"
+                                     AuthorColorTo="@(author?.AvatarColorTo ?? "#8b5cf6")"
+                                     Content="@c.Content"
+                                     CreatedAt="@c.CreatedAt"
+                                     Likes="@c.Likes" />
+                    }
+                </div>
+            </section>
+
+            @if (_related.Count > 0)
+            {
+                <section class="section">
+                    <h3>Artículos relacionados</h3>
+                    <RelatedArticles Dtos="_related" />
+                </section>
+            }
+        </article>
+
+        <aside class="article-sidebar">
+            <TableOfContents Blocks="_article.Content" />
+
+            <div class="article-sidebar__tags">
+                @foreach (var tag in _tags)
+                {
+                    <TagChip Tag="tag" />
+                }
+            </div>
+        </aside>
+    </div>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = string.Empty;
+
+    private Article? _article;
+    private Author? _author;
+    private Category? _category;
+    private List<Tag> _tags = new();
+    private List<MediaFile> _attachments = new();
+    private List<Comment> _comments = new();
+    private List<ArticleCardDto> _related = new();
+    private List<BreadcrumbItem> _breadcrumb = new();
+    private string _newComment = string.Empty;
+    private bool _copied;
+
+    protected override void OnParametersSet()
+    {
+        _article = Data.GetArticleBySlug(Slug);
+        if (_article is null) return;
+
+        _author = Data.GetAuthorById(_article.AuthorId);
+        _category = Data.GetCategoryById(_article.CategoryId);
+        _tags = _article.TagIds.Select(Data.GetTagById).Where(t => t is not null).Select(t => t!).ToList();
+        _attachments = _article.AttachmentMediaIds.Select(Data.GetMediaFileById).Where(m => m is not null).Select(m => m!).ToList();
+        _comments = Data.GetCommentsByArticle(_article.Id).ToList();
+        _related = Data.ToCardDtos(Data.GetRelatedArticles(_article.Id)).ToList();
+
+        _breadcrumb = new List<BreadcrumbItem>
+        {
+            new("Inicio", "/"),
+            new(_category?.Name ?? "Categoría", _category is not null ? $"/categorias/{_category.Slug}" : null),
+            new(_article.Title, null)
+        };
+    }
+
+    private async Task CopyLink()
+    {
+        await JS.InvokeVoidAsync("corpWikiClipboard.copy", Nav.Uri);
+        _copied = true;
+        StateHasChanged();
+        await Task.Delay(2000);
+        _copied = false;
+        StateHasChanged();
+    }
+
+    private void AddComment()
+    {
+        if (string.IsNullOrWhiteSpace(_newComment) || _article is null) return;
+
+        // Comentario simulado en memoria (no persiste al recargar) — el
+        // backend real de comentarios llega cuando se conecte una API/BD.
+        _comments.Insert(0, new Comment
+        {
+            Id = Guid.NewGuid(),
+            ArticleId = _article.Id,
+            AuthorId = _author?.Id ?? Guid.Empty,
+            Content = _newComment,
+            CreatedAt = DateTime.UtcNow,
+            Likes = 0
+        });
+        _newComment = string.Empty;
+    }
+}

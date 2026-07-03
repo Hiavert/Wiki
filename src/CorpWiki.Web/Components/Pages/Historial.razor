@@ -1,0 +1,48 @@
+@page "/historial"
+@inject IWikiDataService Data
+
+<PageTitle>Wiki — Historial</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Historial</h1>
+        <p>Artículos que consultaste recientemente.</p>
+    </div>
+</div>
+
+@if (_cards.Count == 0)
+{
+    <div class="empty-state">
+        <Icon Name="history" Class="empty-state__icon" />
+        <h3>Sin historial</h3>
+        <p>Los artículos que visites aparecerán aquí.</p>
+        <a class="btn btn--primary" href="/explorar">Explorar documentación</a>
+    </div>
+}
+else
+{
+    <div class="widget card" style="max-width:780px">
+        @foreach (var dto in _cards)
+        {
+            <ArticleListItem Article="dto.Article"
+                             Icon="clock"
+                             MetaText="@($"Actualizado {Relative(dto.Article.UpdatedAt)}")" />
+        }
+    </div>
+}
+
+@code {
+    private List<ArticleCardDto> _cards = new();
+
+    protected override void OnInitialized() =>
+        _cards = Data.ToCardDtos(Data.GetHistoryArticles(30)).ToList();
+
+    private static string Relative(DateTime d)
+    {
+        var diff = DateTime.UtcNow - d;
+        if (diff.TotalHours < 1)  return "hace minutos";
+        if (diff.TotalHours < 24) return $"hace {(int)diff.TotalHours}h";
+        if (diff.TotalDays < 30)  return $"hace {(int)diff.TotalDays}d";
+        return d.ToString("d MMM yyyy");
+    }
+}

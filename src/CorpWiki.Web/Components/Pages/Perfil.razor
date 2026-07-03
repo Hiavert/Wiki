@@ -1,0 +1,144 @@
+@page "/perfil"
+@inject IWikiDataService Data
+
+<PageTitle>Wiki — Mi Perfil</PageTitle>
+
+<div class="profile-page">
+    <div class="profile-header card">
+        <div class="profile-header__avatar">
+            <span class="avatar avatar--xl" style="background:linear-gradient(135deg,#C41230,#8B0E25)">CM</span>
+        </div>
+        <div class="profile-header__info">
+            <h1>Hiavert Maldonado</h1>
+            <p class="profile-header__role">DEV Jr · Desarrollador Jr de Blazor</p>
+            <p class="profile-header__bio">
+                Desarrollador Junior del área de Tecnología del banco. Técnico en diseño de soluciones
+                empresariales con .NET y Blazor. Contribuidor activo a la documentación interna desde 2026.
+            </p>
+            <div class="profile-header__badges">
+                <span class="badge badge--brand">Desarrollador</span>
+                <span class="badge badge--brand">Practicante</span>
+                <span class="badge badge--brand">Buena Onda</span>
+            </div>
+        </div>
+        <div class="profile-header__stats">
+            <div class="author-stat">
+                <span class="author-stat__value">@_myArticles.Count</span>
+                <span class="author-stat__label">Artículos</span>
+            </div>
+            <div class="author-stat">
+                <span class="author-stat__value">@_totalViews</span>
+                <span class="author-stat__label">Vistas</span>
+            </div>
+            <div class="author-stat">
+                <span class="author-stat__value">@_favorites.Count</span>
+                <span class="author-stat__label">Favoritos</span>
+            </div>
+            <div class="author-stat">
+                <span class="author-stat__value">@_history.Count</span>
+                <span class="author-stat__label">Leídos</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="profile-body">
+        <div>
+            <section class="section">
+                <SectionHeader Title="Mis artículos" Subtitle="Documentación que he publicado" LinkHref="/explorar" />
+                <div class="widget card">
+                    @foreach (var dto in _myCards.Take(6))
+                    {
+                        <ArticleListItem Article="dto.Article"
+                                         Icon="file-text"
+                                         MetaText="@($"{dto.Article.ViewCount} vistas · {dto.Article.ReadingTimeMinutes} min")" />
+                    }
+                </div>
+            </section>
+
+            <section class="section">
+                <SectionHeader Title="Artículos favoritos" LinkHref="/favoritos" />
+                @if (_favCards.Count > 0)
+                {
+                    <div class="article-grid">
+                        @foreach (var dto in _favCards.Take(3))
+                        {
+                            <ArticleCard Dto="dto" />
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p style="color:var(--text-tertiary); font-size:var(--fs-sm);">Sin favoritos guardados.</p>
+                }
+            </section>
+        </div>
+
+        <aside>
+            <section class="section">
+                <h4 class="widget__title"><Icon Name="activity" /> Actividad reciente</h4>
+                <div class="widget card">
+                    @foreach (var item in _activity)
+                    {
+                        <div class="activity-row">
+                            <span class="activity-row__avatar">CM</span>
+                            <div>
+                                <p class="activity-row__text">@item.Description</p>
+                                <p class="activity-row__time">@Relative(item.OccurredAt)</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </section>
+
+            <section class="section">
+                <h4 class="widget__title"><Icon Name="history" /> Historial reciente</h4>
+                <div class="widget card">
+                    @foreach (var dto in _history.Take(5))
+                    {
+                        <ArticleListItem Article="dto.Article" Icon="clock"
+                                         MetaText="@Relative(dto.Article.UpdatedAt)"
+                                         ShowChevron="false" />
+                    }
+                </div>
+            </section>
+        </aside>
+    </div>
+</div>
+
+@code {
+    private List<ArticleCardDto> _myCards  = new();
+    private List<Article>        _myArticles = new();
+    private List<ArticleCardDto> _favCards  = new();
+    private List<ArticleCardDto> _history   = new();
+    private List<Article>        _favorites = new();
+    private List<ActivityItem>   _activity  = new();
+    private string _totalViews = "0";
+
+    protected override void OnInitialized()
+    {
+        // Tomar el primer autor como "yo" (Carlos Mendoza).
+        var me = Data.GetAuthors().FirstOrDefault();
+        if (me is null) return;
+
+        _myArticles = Data.GetArticlesByAuthor(me.Id).ToList();
+        _myCards    = Data.ToCardDtos(_myArticles).ToList();
+        _favorites  = Data.GetFavoriteArticles().ToList();
+        _favCards   = Data.ToCardDtos(_favorites).ToList();
+        _history    = Data.ToCardDtos(Data.GetHistoryArticles(10)).ToList();
+        _activity   = Data.GetRecentActivity(20)
+                          .Where(a => a.AuthorId == me.Id)
+                          .Take(6).ToList();
+
+        var views = _myArticles.Sum(a => a.ViewCount);
+        _totalViews = views >= 1000 ? $"{views / 1000.0:0.#}k" : views.ToString();
+    }
+
+    private static string Relative(DateTime d)
+    {
+        var diff = DateTime.UtcNow - d;
+        if (diff.TotalHours < 1)  return "hace minutos";
+        if (diff.TotalHours < 24) return $"hace {(int)diff.TotalHours}h";
+        if (diff.TotalDays < 30)  return $"hace {(int)diff.TotalDays}d";
+        return d.ToString("d MMM yyyy");
+    }
+}

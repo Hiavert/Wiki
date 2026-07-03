@@ -1,0 +1,44 @@
+@page "/autores"
+@inject IWikiDataService Data
+
+<PageTitle>Wiki — Autores</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Equipo</h1>
+        <p>@_authors.Count colaboradores del área de Tecnología que documentan el conocimiento técnico del banco.</p>
+    </div>
+</div>
+
+<div class="author-grid">
+    @foreach (var author in _authors)
+    {
+        <a class="author-card card card--interactive" href="@($"/autores/{author.Id}")">
+            <span class="avatar avatar--lg" style="background:linear-gradient(135deg,@author.AvatarColorFrom,@author.AvatarColorTo)">
+                @author.Initials
+            </span>
+            <div class="author-card__info">
+                <h4 class="author-card__name">@author.FullName</h4>
+                <p class="author-card__role">@author.Role</p>
+                <p class="author-card__dept">@author.Department</p>
+            </div>
+            <div class="author-card__stats">
+                <span><Icon Name="file-text" />@author.ArticlesCount art.</span>
+            </div>
+            @if (author.Badges.Count > 0)
+            {
+                <div class="author-card__badges">
+                    @foreach (var badge in author.Badges.Take(2))
+                    {
+                        <span class="badge badge--brand">@badge</span>
+                    }
+                </div>
+            }
+        </a>
+    }
+</div>
+
+@code {
+    private List<Author> _authors = new();
+    protected override void OnInitialized() => _authors = Data.GetAuthors().OrderBy(a => a.FullName).ToList();
+}

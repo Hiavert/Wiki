@@ -1,0 +1,155 @@
+@page "/categorias"
+@inject IWikiDataService Data
+
+<PageTitle>CorpWiki — Categorías</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Categorías</h1>
+        <p>@_categories.Count categorías organizan todo el contenido de la wiki.</p>
+    </div>
+    <div class="page-header__actions">
+        <button class="btn btn--primary" @onclick="OpenNewCategoryModal">
+            <Icon Name="plus" /> Nueva Categoría
+        </button>
+    </div>
+</div>
+
+<section class="section">
+    <SectionHeader Title="Destacadas" Subtitle="Las categorías con más actividad" />
+    <div class="category-grid">
+        @foreach (var category in _featured)
+        {
+            <CategoryCard Category="category" />
+        }
+    </div>
+</section>
+
+<section class="section">
+    <SectionHeader Title="Todas las categorías" />
+    <div class="category-grid">
+        @foreach (var category in _categories)
+        {
+            <CategoryCard Category="category" />
+        }
+    </div>
+</section>
+
+<Modal IsOpen="_showNewCategoryModal" IsOpenChanged="OnModalOpenChanged" Title="Nueva Categoría">
+    <EditForm Model="_newCategory" OnValidSubmit="SaveCategory">
+        <DataAnnotationsValidator />
+
+        <div class="form-group">
+            <label class="form-label" for="cat-name">Nombre <span class="form-required">*</span></label>
+            <InputText id="cat-name" class="input" @bind-Value="_newCategory.Name" placeholder="Ej: Seguridad de la información" />
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="cat-desc">Descripción</label>
+            <textarea id="cat-desc" class="input" rows="3" @bind="_newCategory.Description"
+                      placeholder="Breve descripción de qué tipo de artículos agrupa esta categoría"></textarea>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="cat-icon">Ícono</label>
+                <select id="cat-icon" class="input" @bind="_newCategory.Icon">
+                    @foreach (var icon in _iconOptions)
+                    {
+                        <option value="@icon">@icon</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="cat-color">Color</label>
+                <div class="color-swatch-row">
+                    @foreach (var color in _colorOptions)
+                    {
+                        <button type="button"
+                                class="color-swatch @(_newCategory.Color == color ? "color-swatch--active" : "")"
+                                style="background:@color;"
+                                title="@color"
+                                @onclick="() => _newCategory.Color = color"></button>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(_error))
+        {
+            <div class="callout callout--danger">
+                <Icon Name="alert-triangle" />
+                <p>@_error</p>
+            </div>
+        }
+
+        <div class="form-actions">
+            <button type="button" class="btn btn--secondary" @onclick="CloseNewCategoryModal">Cancelar</button>
+            <button type="submit" class="btn btn--primary"><Icon Name="plus" /> Crear categoría</button>
+        </div>
+    </EditForm>
+</Modal>
+
+@code {
+    private List<Category> _categories = new();
+    private List<Category> _featured = new();
+
+    private bool _showNewCategoryModal;
+    private NewCategoryModel _newCategory = new();
+    private string? _error;
+
+    private readonly string[] _iconOptions =
+    {
+        "folder", "folder-tree", "shield-alert", "database", "network",
+        "layout-template", "file-json", "code-2", "users", "life-buoy"
+    };
+
+    private readonly string[] _colorOptions =
+    {
+        "#DA1F3D", "#0ea5e9", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#334155"
+    };
+
+    protected override void OnInitialized()
+    {
+        LoadData();
+    }
+
+    private void LoadData()
+    {
+        _categories = Data.GetCategories().OrderBy(c => c.Name).ToList();
+        _featured = Data.GetFeaturedCategories(8).ToList();
+    }
+
+    private void OpenNewCategoryModal()
+    {
+        _newCategory = new NewCategoryModel { Icon = _iconOptions[0], Color = _colorOptions[0] };
+        _error = null;
+        _showNewCategoryModal = true;
+    }
+
+    private void CloseNewCategoryModal() => _showNewCategoryModal = false;
+
+    private void OnModalOpenChanged(bool isOpen) => _showNewCategoryModal = isOpen;
+
+    private void SaveCategory()
+    {
+        if (string.IsNullOrWhiteSpace(_newCategory.Name))
+        {
+            _error = "El nombre de la categoría es obligatorio.";
+            return;
+        }
+
+        Data.CreateCategory(_newCategory.Name, _newCategory.Description, _newCategory.Icon, _newCategory.Color);
+        LoadData();
+        _showNewCategoryModal = false;
+    }
+
+    private class NewCategoryModel
+    {
+        [System.ComponentModel.DataAnnotations.Required]
+        public string Name { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public string Icon { get; set; } = "folder";
+        public string Color { get; set; } = "#DA1F3D";
+    }
+}

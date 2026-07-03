@@ -1,0 +1,49 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+
+<div class="app-shell @(_ui.IsSidebarCollapsed ? "app-shell--collapsed" : "")" data-theme="@_ui.Theme">
+
+    <SidebarNav />
+
+    <div class="app-shell__main">
+        <TopBar />
+
+        <main class="app-shell__content">
+            @Body
+        </main>
+    </div>
+
+    <CommandPalette />
+</div>
+
+@code {
+    [Inject] private UiStateService _ui { get; set; } = default!;
+    [Inject] private IJSRuntime _js { get; set; } = default!;
+
+    protected override void OnInitialized()
+    {
+        _ui.OnChange += HandleChange;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // Sincroniza el estado de C# con el tema guardado en localStorage.
+            var savedTheme = await _js.InvokeAsync<string>("corpWikiTheme.get");
+            _ui.SetTheme(savedTheme);
+        }
+        else
+        {
+            // Persiste cualquier cambio de tema hecho desde C# (toggle).
+            await _js.InvokeVoidAsync("corpWikiTheme.save", _ui.Theme);
+        }
+    }
+
+    private void HandleChange() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        _ui.OnChange -= HandleChange;
+    }
+}

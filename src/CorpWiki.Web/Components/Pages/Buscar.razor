@@ -1,0 +1,234 @@
+@page "/buscar"
+@using CorpWiki.Application.Services
+@inject NavigationManager Nav
+@inject SearchService Search
+<PageTitle>CorpWiki — Búsqueda</PageTitle>
+
+<div class="search-page">
+
+    <div class="search-page__hero">
+        <h1>Centro de búsqueda</h1>
+        <p>Busca artículos, categorías, etiquetas y autores en toda la base de conocimiento.</p>
+
+        <div class="search-page__input-wrap">
+            <Icon Name="search" Class="search-page__input-icon" />
+            <input class="search-page__input"
+                   type="text"
+                   placeholder="¿Qué necesitas encontrar hoy?"
+                   @bind="_query"
+                   @bind:event="oninput"
+                   @onkeydown="HandleKey"
+                   autofocus />
+            @if (!string.IsNullOrEmpty(_query))
+            {
+                <button class="search-page__clear" @onclick="ClearQuery">
+                    <Icon Name="circle" />
+                </button>
+            }
+        </div>
+
+        @if (string.IsNullOrWhiteSpace(_query))
+        {
+            <div class="search-page__suggestions">
+                <span class="search-page__suggestions-label">Búsquedas frecuentes:</span>
+                @foreach (var s in _suggestions)
+                {
+                    <button class="chip" @onclick="() => SetQuery(s)">@s</button>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="search-page__body">
+        <aside class="search-filters card">
+            <p class="search-filters__title">Filtrar por tipo</p>
+            <div class="search-filters__types">
+                @foreach (var (key, label, icon) in _typeOptions)
+                {
+                    var active = _filters.Types.Contains(key);
+                    <button class="search-filter-btn @(active ? "search-filter-btn--active" : "")"
+                            @onclick="() => ToggleType(key)">
+                        <Icon Name="@icon" />
+                        <span>@label</span>
+                        @if (active) { <Icon Name="check-circle" Class="search-filter-btn__check" /> }
+                    </button>
+                }
+            </div>
+
+            <p class="search-filters__title">Ordenar</p>
+            <div class="search-filters__sorts">
+                @foreach (var (value, label) in _sortOptions)
+                {
+                    <button class="search-filter-btn @(_filters.SortBy == value ? "search-filter-btn--active" : "")"
+                            @onclick="() => SetSort(value)">
+                        @label
+                    </button>
+                }
+            </div>
+
+            @if (Search.History.Count > 0)
+            {
+                <p class="search-filters__title">Historial reciente</p>
+                <div class="search-history">
+                    @foreach (var h in Search.History)
+                    {
+                        <button class="search-history__item" @onclick="() => SetQuery(h)">
+                            <Icon Name="history" /> @h
+                        </button>
+                    }
+                    <button class="search-history__clear" @onclick="Search.ClearHistory">
+                        Borrar historial
+                    </button>
+                </div>
+            }
+        </aside>
+
+        <div class="search-results">
+            @if (string.IsNullOrWhiteSpace(_query))
+            {
+                <div class="search-empty">
+                    <Icon Name="search" Class="search-empty__icon" />
+                    <h3>Empieza a escribir para buscar</h3>
+                    <p>Busca por título, categoría, etiqueta o nombre de autor.</p>
+                </div>
+            }
+            else if (_result is not null)
+            {
+                <div class="search-results__header">
+                    <span class="search-results__count">
+                        @_result.TotalCount resultado@(_result.TotalCount != 1 ? "s" : "")
+                        para <strong>"@_result.Query"</strong>
+                    </span>
+                </div>
+
+                @if (_result.Results.Count == 0)
+                {
+                    <div class="search-empty">
+                        <Icon Name="search" Class="search-empty__icon" />
+                        <h3>Sin resultados</h3>
+                        <p>Prueba con otros términos o quita algunos filtros.</p>
+                        <button class="btn btn--secondary btn--sm" @onclick="ResetFilters">
+                            Quitar filtros
+                        </button>
+                    </div>
+                }
+                else
+                {
+                    @* Agrupar por tipo si no hay filtro de tipo activo *@
+                    @if (_filters.Types.Count == 0)
+                    {
+                        @foreach (var group in _result.Results.GroupBy(r => r.Type).OrderBy(g => g.Key))
+                        {
+                            <div class="search-results__group">
+                                <p class="search-results__group-title">@TypeLabel(group.Key)</p>
+                                @foreach (var item in group)
+                                {
+                                    <SearchResultRow Result="item" Query="_query" />
+                                }
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        @foreach (var item in _result.Results)
+                        {
+                            <SearchResultRow Result="item" Query="_query" />
+                        }
+                    }
+                }
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private string _query = string.Empty;
+    private SearchFilters _filters = new();
+    private SearchQueryResult? _result;
+    private IReadOnlyList<string> _suggestions = new List<string>();
+
+    private readonly (string Key, string Label, string Icon)[] _typeOptions =
+    {
+        ("article", "Artículos", "file-text"),
+        ("category", "Categorías", "folder-tree"),
+        ("tag", "Etiquetas", "tag"),
+        ("author", "Autores", "user"),
+    };
+
+    private readonly (string Value, string Label)[] _sortOptions =
+    {
+        ("relevance", "Relevancia"),
+        ("az", "Alfabético A-Z"),
+        ("type", "Por tipo"),
+    };
+
+    protected override void OnInitialized()
+    {
+        var freq = Search.FrequentSearches();
+        _suggestions = freq.Count > 0 ? freq : Search.DefaultSuggestions();
+
+        // Leer el query param ?q=... para llegar directamente con una búsqueda.
+        var uri = new Uri(Nav.Uri);
+        var qs = System.Web.HttpUtility.ParseQueryString(uri.Query);
+        var initial = qs["q"] ?? string.Empty;
+        if (!string.IsNullOrEmpty(initial))
+        {
+            _query = initial;
+            RunSearch();
+        }
+    }
+
+    private void RunSearch()
+    {
+        _result = Search.Execute(_query, _filters);
+        _suggestions = Search.FrequentSearches().Count > 0
+            ? Search.FrequentSearches()
+            : Search.DefaultSuggestions();
+    }
+
+    private void HandleKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") RunSearch();
+    }
+
+    private void SetQuery(string q)
+    {
+        _query = q;
+        RunSearch();
+    }
+
+    private void ClearQuery()
+    {
+        _query = string.Empty;
+        _result = null;
+    }
+
+    private void ToggleType(string type)
+    {
+        if (_filters.Types.Contains(type)) _filters.Types.Remove(type);
+        else _filters.Types.Add(type);
+        if (!string.IsNullOrWhiteSpace(_query)) RunSearch();
+    }
+
+    private void SetSort(string sort)
+    {
+        _filters.SortBy = sort;
+        if (!string.IsNullOrWhiteSpace(_query)) RunSearch();
+    }
+
+    private void ResetFilters()
+    {
+        _filters = new SearchFilters();
+        RunSearch();
+    }
+
+    private static string TypeLabel(string type) => type switch
+    {
+        "article" => "Artículos",
+        "category" => "Categorías",
+        "tag" => "Etiquetas",
+        "author" => "Autores",
+        "media" => "Archivos",
+        _ => type
+    };
+}

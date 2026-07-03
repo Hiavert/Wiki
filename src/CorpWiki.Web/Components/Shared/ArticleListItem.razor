@@ -1,0 +1,24 @@
+@*
+    Versión compacta (lista, sin imagen de portada) de un artículo.
+    Se usa en los widgets del Dashboard: Recientes, Populares, Favoritos,
+    Historial, Pendientes.
+*@
+
+<a class="article-list-item" href="@($"/articulo/{Article.Slug}")">
+    <span class="article-list-item__icon"><Icon Name="@Icon" /></span>
+    <span class="article-list-item__info">
+        <span class="article-list-item__title">@Article.Title</span>
+        <span class="article-list-item__meta">@MetaText</span>
+    </span>
+    @if (ShowChevron)
+    {
+        <Icon Name="arrow-right" Class="article-list-item__chevron" />
+    }
+</a>
+
+@code {
+    [Parameter, EditorRequired] public Article Article { get; set; } = default!;
+    [Parameter] public string Icon { get; set; } = "file-text";
+    [Parameter] public string MetaText { get; set; } = string.Empty;
+    [Parameter] public bool ShowChevron { get; set; } = true;
+}

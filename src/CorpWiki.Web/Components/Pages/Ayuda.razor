@@ -1,0 +1,175 @@
+@page "/ayuda"
+
+<PageTitle>Wiki — Centro de Ayuda</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Centro de Ayuda</h1>
+        <p>Guías, preguntas frecuentes y recursos para usar la Wiki técnica del banco.</p>
+    </div>
+</div>
+
+<!-- Hero de búsqueda de ayuda -->
+<div class="help-hero card">
+    <div class="help-hero__content">
+        <Icon Name="life-buoy" Class="help-hero__icon" />
+        <h2>¿En qué podemos ayudarte?</h2>
+        <p>Encuentra respuestas rápidas sobre cómo usar la Wiki, publicar artículos y gestionar documentación.</p>
+        <div class="help-hero__search">
+            <Icon Name="search" />
+            <input class="help-hero__input" type="text" placeholder="Buscar en el centro de ayuda..."
+                   @bind="_searchQuery" @bind:event="oninput" />
+        </div>
+    </div>
+</div>
+
+<!-- Guías rápidas -->
+<section class="section">
+    <SectionHeader Title="Guías rápidas" Subtitle="Lo más consultado por el equipo" />
+    <div class="help-guides-grid">
+        @foreach (var guide in _guides)
+        {
+            <div class="help-guide-card card card--interactive">
+                <span class="help-guide-card__icon" style="background:rgba(218,31,61,0.10); color:var(--brand-500);">
+                    <Icon Name="@guide.Icon" />
+                </span>
+                <div>
+                    <h4 class="help-guide-card__title">@guide.Title</h4>
+                    <p class="help-guide-card__desc">@guide.Description</p>
+                </div>
+                <Icon Name="arrow-right" Class="help-guide-card__arrow" />
+            </div>
+        }
+    </div>
+</section>
+
+<!-- FAQ accordion -->
+<section class="section">
+    <SectionHeader Title="Preguntas frecuentes" />
+    <div class="faq-list">
+        @foreach (var faq in FilteredFaqs)
+        {
+            <div class="faq-item card @(_openFaq == faq.Id ? "faq-item--open" : "")">
+                <button class="faq-item__question" @onclick="() => ToggleFaq(faq.Id)">
+                    <span>@faq.Question</span>
+                    <Icon Name="@(_openFaq == faq.Id ? "chevron-up" : "chevron-down")" Class="faq-item__chevron" />
+                </button>
+                @if (_openFaq == faq.Id)
+                {
+                    <div class="faq-item__answer">
+                        <p>@faq.Answer</p>
+                    </div>
+                }
+            </div>
+        }
+        @if (!FilteredFaqs.Any())
+        {
+            <div class="empty-state" style="min-height:200px">
+                <Icon Name="search" Class="empty-state__icon" />
+                <p>No se encontraron preguntas para "@_searchQuery".</p>
+            </div>
+        }
+    </div>
+</section>
+
+<!-- Tutoriales en video (placeholders) -->
+<section class="section">
+    <SectionHeader Title="Tutoriales" Subtitle="Aprende a usar la Wiki paso a paso" />
+    <div class="help-videos-grid">
+        @foreach (var video in _videos)
+        {
+            <div class="help-video-card card card--interactive">
+                <div class="help-video-card__thumb">
+                    <CoverPlaceholder ColorFrom="#DA1F3D" ColorTo="#8F0A20"
+                                      Label="@video.Title" Seed="@video.Id" />
+                    <span class="help-video-card__play">
+                        <Icon Name="play" />
+                    </span>
+                    <span class="help-video-card__duration">@video.Duration</span>
+                </div>
+                <div class="help-video-card__info">
+                    <h4 class="help-video-card__title">@video.Title</h4>
+                    <p class="help-video-card__desc">@video.Description</p>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+<!-- Contacto soporte -->
+<div class="help-contact card">
+    <div class="help-contact__icon">
+        <Icon Name="message-circle" />
+    </div>
+    <div>
+        <h3>¿No encontraste lo que buscabas?</h3>
+        <p>Contacta al equipo de soporte técnico interno. Atendemos de lunes a viernes de 8:00 a 18:00.</p>
+    </div>
+    <div class="help-contact__actions">
+        <a class="btn btn--primary" href="mailto:soporte-wiki@banco.interno">
+            <Icon Name="message-circle" /> Escribir al soporte
+        </a>
+        <a class="btn btn--secondary" href="/buscar">
+            <Icon Name="search" /> Buscar en la Wiki
+        </a>
+    </div>
+</div>
+
+@code {
+    private string _searchQuery = string.Empty;
+    private string? _openFaq;
+
+    private IEnumerable<FaqItem> FilteredFaqs => string.IsNullOrWhiteSpace(_searchQuery)
+        ? _faqs
+        : _faqs.Where(f =>
+            f.Question.Contains(_searchQuery, StringComparison.OrdinalIgnoreCase) ||
+            f.Answer.Contains(_searchQuery, StringComparison.OrdinalIgnoreCase));
+
+    private void ToggleFaq(string id) => _openFaq = _openFaq == id ? null : id;
+
+    private readonly List<GuideItem> _guides = new()
+    {
+        new("Cómo publicar un artículo",       "code-2",      "Aprende a crear y publicar documentación técnica en la Wiki."),
+        new("Estándares de documentación",      "file-text",   "Guía de formato y estilo para artículos técnicos del banco."),
+        new("Gestión de archivos multimedia",   "image",       "Cómo subir y organizar documentos, diagramas y presentaciones."),
+        new("Uso de categorías y etiquetas",    "tags",        "Cómo clasificar correctamente la documentación técnica."),
+        new("Búsqueda avanzada",                "search",      "Cómo usar filtros y búsquedas para encontrar documentación rápido."),
+        new("Historial y versiones",            "history",     "Cómo consultar el historial de cambios de un artículo."),
+    };
+
+    private readonly List<FaqItem> _faqs = new()
+    {
+        new("f1", "¿Quién puede publicar artículos en la Wiki?",
+            "Cualquier miembro del área de Tecnología del banco puede publicar artículos. Si no tienes acceso, contacta al administrador de la Wiki."),
+        new("f2", "¿Cómo solicito que un artículo sea revisado o actualizado?",
+            "Usa la sección de comentarios al final de cada artículo o contacta directamente al autor. El equipo de QA revisa artículos críticos cada trimestre."),
+        new("f3", "¿Los artículos tienen control de versiones?",
+            "Sí. Cada artículo mantiene un historial de versiones con fecha, autor y resumen del cambio. Puedes consultarlo al final de cualquier artículo."),
+        new("f4", "¿Puedo subir archivos adjuntos a un artículo?",
+            "Sí, puedes adjuntar documentos Word, PDF, Excel, PowerPoint, imágenes y diagramas. El límite por archivo es de 50 MB."),
+        new("f5", "¿Cómo busco documentación sobre un tema específico?",
+            "Usa el buscador principal (Ctrl+K) o el Centro de Búsqueda en /buscar. Puedes filtrar por tipo de contenido, categoría, etiqueta y autor."),
+        new("f6", "¿La Wiki está disponible fuera de la red del banco?",
+            "La Wiki solo está disponible dentro de la red interna del banco o mediante VPN autorizada. Consulta el procedimiento de acceso VPN en la sección de Redes."),
+        new("f7", "¿Cómo marco un artículo como favorito?",
+            "Haz clic en el botón de estrella que aparece en la tarjeta de cualquier artículo o en la página de detalle del artículo."),
+        new("f8", "¿Puedo descargar artículos para consultarlos sin conexión?",
+            "Actualmente los artículos solo se consultan en línea. Los archivos adjuntos (PDF, Word, etc.) sí se pueden descargar individualmente."),
+        new("f9", "¿Qué debo hacer si encuentro información incorrecta o desactualizada?",
+            "Utiliza la sección de comentarios del artículo para notificarlo, o contacta directamente al autor. El equipo puede escalar al Arquitecto Principal si es crítico."),
+        new("f10", "¿Cómo se organizan las colecciones?",
+            "Las colecciones son agrupaciones curadas de artículos relacionados por tema. Son definidas y mantenidas por los líderes técnicos de cada área."),
+    };
+
+    private readonly List<VideoItem> _videos = new()
+    {
+        new("v1", "Primeros pasos en la Wiki",           "02:45", "Recorrido completo para nuevos usuarios del equipo de TI."),
+        new("v2", "Cómo redactar documentación técnica", "05:12", "Guía de estilo y buenas prácticas para artículos internos."),
+        new("v3", "Gestión de multimedia y archivos",    "03:30", "Cómo subir, organizar y enlazar archivos en tus artículos."),
+        new("v4", "Búsqueda avanzada y filtros",         "02:10", "Técnicas para encontrar documentación técnica rápidamente."),
+    };
+
+    private record GuideItem(string Title, string Icon, string Description);
+    private record FaqItem(string Id, string Question, string Answer);
+    private record VideoItem(string Id, string Title, string Duration, string Description);
+}
